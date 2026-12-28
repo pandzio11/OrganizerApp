@@ -1,0 +1,3135 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Mój Magazyn AI — Styl Google Drive</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            gdrive: {
+              bg: '#f8fafd',
+              surface: '#ffffff',
+              pill: '#edf2fa',
+              pillHover: '#e1e8f5',
+              border: '#e0e3eb',
+              blue: '#0b57d0',
+              blueSoft: '#d3e3fd',
+              blueText: '#041e49',
+              darkBg: '#131314',
+              darkSurface: '#1e1f20',
+              darkPill: '#282a2c',
+              darkBorder: '#333537',
+              darkBlue: '#a8c7fa',
+              darkBlueSoft: '#004a77'
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      background-color: #e9eef6;
+      color: #1f1f1f;
+      -webkit-tap-highlight-color: transparent;
+    }
+    html.dark body {
+      background-color: #0b0b0c;
+      color: #e3e3e3;
+    }
+
+    /* Mobilna obudowa aplikacji (480px wycentrowane, 100% na telefonie) */
+    .app-shell {
+      max-width: 480px;
+      margin: 0 auto;
+      min-height: 100vh;
+      background-color: #f8fafd;
+      box-shadow: 0 0 40px rgba(15, 23, 42, 0.12);
+      position: relative;
+    }
+    html.dark .app-shell {
+      background-color: #131314;
+      box-shadow: 0 0 40px rgba(0, 0, 0, 0.75);
+      border-left: 1px solid #282a2c;
+      border-right: 1px solid #282a2c;
+    }
+
+    .drive-card {
+      background-color: #ffffff;
+      border: 1px solid #e0e3eb;
+      transition: transform 0.14s ease, box-shadow 0.14s ease, border-color 0.14s ease;
+    }
+    .drive-card:active {
+      transform: scale(0.992);
+    }
+    html.dark .drive-card {
+      background-color: #1e1f20;
+      border-color: #333537;
+    }
+
+    .drive-pill {
+      background-color: #edf2fa;
+      transition: background-color 0.15s ease;
+    }
+    .drive-pill:hover {
+      background-color: #e2e9f5;
+    }
+    html.dark .drive-pill {
+      background-color: #282a2c;
+    }
+    html.dark .drive-pill:hover {
+      background-color: #333538;
+    }
+
+    @keyframes pulseMic {
+      0% { transform: scale(0.95); opacity: 0.75; }
+      70% { transform: scale(1.3); opacity: 0; }
+      100% { transform: scale(1.3); opacity: 0; }
+    }
+    .mic-recording::before {
+      content: '';
+      position: absolute;
+      inset: -4px;
+      border-radius: 9999px;
+      background: rgba(217, 48, 37, 0.45);
+      animation: pulseMic 1.3s infinite;
+    }
+
+    @keyframes nfcHighlight {
+      0% { box-shadow: 0 0 0 3px #0b57d0; }
+      100% { box-shadow: none; }
+    }
+    .nfc-flash {
+      animation: nfcHighlight 1.6s ease-out;
+    }
+
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body>
+
+  <div class="app-shell flex flex-col pb-28">
+
+    <!-- ===================================================================== -->
+    <!-- GÓRNY PASEK GOOGLE DRIVE (WYSZUKIWARKA + ASYSTENT + TRYB + NFC)       -->
+    <!-- ===================================================================== -->
+    <header class="sticky top-0 z-30 bg-[#f8fafd]/95 dark:bg-[#131314]/95 backdrop-blur-md px-3.5 pt-3 pb-2.5 border-b border-[#e0e3eb] dark:border-[#282a2c] space-y-2.5">
+      <!-- Pigułka wyszukiwania w stylu Google Drive -->
+      <div class="drive-pill rounded-full px-3 py-1.5 flex items-center gap-2 shadow-sm">
+        <button onclick="navigateToRoot()" class="w-8 h-8 rounded-full flex items-center justify-center shrink-0 text-[#0b57d0] dark:text-[#a8c7fa]" title="Mój Magazyn">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M7.71 3.5L1.15 15l3.43 6 6.55-11.5L7.71 3.5zm1.72 0l6.55 11.5h6.86L16.29 3.5H9.43zm8.29 12.5H4.58l-3.43 6h19.7l-3.13-6z"/>
+          </svg>
+        </button>
+
+        <input
+          id="globalSearchInput"
+          type="text"
+          oninput="renderActiveTab()"
+          placeholder="Szukaj w Magazynie lub #tag..."
+          class="flex-1 min-w-0 bg-transparent text-sm text-[#1f1f1f] dark:text-[#e3e3e3] placeholder-[#5f6368] dark:placeholder-[#9aa0a6] focus:outline-none"
+        />
+
+        <button id="clearSearchBtn" onclick="clearSearch()" class="hidden w-7 h-7 rounded-full hover:bg-black/5 dark:hover:bg-white/10 text-xs text-[#5f6368] dark:text-[#9aa0a6]">✕</button>
+
+        <button onclick="openNfcModal()" class="h-8 px-2.5 rounded-full bg-[#d3e3fd] dark:bg-[#004a77] text-[#041e49] dark:text-[#c2e7ff] text-xs font-semibold flex items-center gap-1 shrink-0" title="Skanuj tag NFC">
+          <span>📡</span>
+          <span>NFC</span>
+        </button>
+
+        <button onclick="toggleDarkMode()" class="w-8 h-8 rounded-full hover:bg-black/5 dark:hover:bg-white/10 flex items-center justify-center text-sm shrink-0" title="Zmień motyw jasny/ciemny">
+          <span id="themeIcon">🌙</span>
+        </button>
+
+        <button onclick="openSettingsModal()" class="w-8 h-8 rounded-full bg-[#0b57d0] dark:bg-[#a8c7fa] text-white dark:text-[#041e49] font-bold text-xs flex items-center justify-center shrink-0" title="Ustawienia AI i kopia JSON">
+          AI
+        </button>
+      </div>
+
+      <!-- Pigułka ratunkowa: jeśli użytkownik wpisał komendę akcji w pasku wyszukiwania -->
+      <div id="searchAsAiHint" class="hidden">
+        <button type="button" onclick="runSearchInputAsAiCommand()" class="w-full py-2 px-3.5 rounded-2xl bg-[#d3e3fd] dark:bg-[#004a77] text-[#041e49] dark:text-[#c2e7ff] text-xs font-semibold flex items-center justify-between gap-2 shadow-xs">
+          <span id="searchAsAiHintText" class="truncate">✨ Wykonaj jako polecenie AI</span>
+          <span class="shrink-0">→</span>
+        </button>
+      </div>
+
+      <!-- Karta Asystenta Gemini (komendy głosowe i tekstowe + wykrywanie duplikatów) -->
+      <div class="drive-card rounded-2xl p-2.5 shadow-sm space-y-2">
+        <form onsubmit="handleAiFormSubmit(event)" class="flex items-center gap-2">
+          <button type="button" id="micButton" onclick="toggleSpeechRecognition()" class="relative w-10 h-10 rounded-full bg-[#edf2fa] dark:bg-[#282a2c] text-[#0b57d0] dark:text-[#a8c7fa] flex items-center justify-center shrink-0 text-base">
+            <span class="relative z-10">🎙️</span>
+          </button>
+          <input
+            id="aiPromptInput"
+            type="text"
+            autocomplete="off"
+            placeholder="Powiedz AI: np. wrzuć do zielonego koszyka 100 breloczków..."
+            class="flex-1 min-w-0 bg-transparent text-xs sm:text-sm text-[#1f1f1f] dark:text-[#e3e3e3] placeholder-[#5f6368] dark:placeholder-[#9aa0a6] focus:outline-none"
+          />
+          <button type="submit" class="h-9 px-3.5 rounded-full bg-[#0b57d0] dark:bg-[#a8c7fa] text-white dark:text-[#041e49] text-xs font-semibold shrink-0">
+            Wyślij
+          </button>
+        </form>
+
+        <!-- Szybkie podpowiedzi komend -->
+        <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+          <button type="button" onclick="runPresetPrompt('Wrzuć do zielonego koszyka 100 metalowych breloczków')" class="shrink-0 text-[11px] px-2.5 py-1 rounded-full bg-[#f0f4f9] dark:bg-[#282a2c] text-[#444746] dark:text-[#c4c7c5]">
+            🧺 Wrzuć do zielonego koszyka 100 breloczków
+          </button>
+          <button type="button" onclick="runPresetPrompt('Zużyłem 100 g różowego PLA')" class="shrink-0 text-[11px] px-2.5 py-1 rounded-full bg-[#f0f4f9] dark:bg-[#282a2c] text-[#444746] dark:text-[#c4c7c5]">
+            🧵 Zużyłem 100g różowego PLA
+          </button>
+          <button type="button" onclick="runPresetPrompt('Zamówiłem 1 kg PLA basic biały')" class="shrink-0 text-[11px] px-2.5 py-1 rounded-full bg-[#f0f4f9] dark:bg-[#282a2c] text-[#444746] dark:text-[#c4c7c5]">
+            🚚 Zamówiłem 1kg PLA biały
+          </button>
+          <button type="button" onclick="runPresetPrompt('Jakie jest hasło do komputera w sali 4?')" class="shrink-0 text-[11px] px-2.5 py-1 rounded-full bg-[#f0f4f9] dark:bg-[#282a2c] text-[#444746] dark:text-[#c4c7c5]">
+            🔑 Hasło sala 4
+          </button>
+        </div>
+
+        <!-- Odpowiedź Asystenta AI -->
+        <div id="aiReplyCard" class="hidden rounded-xl bg-[#d3e3fd]/65 dark:bg-[#004a77]/60 border border-[#a8c7fa]/60 p-2.5 text-xs text-[#041e49] dark:text-[#e3e3e3] space-y-2">
+          <div class="flex items-start justify-between gap-2">
+            <div class="flex items-start gap-2">
+              <span class="text-sm mt-0.5">✨</span>
+              <div id="aiReplyText" class="leading-relaxed"></div>
+            </div>
+            <button onclick="dismissAiReply()" class="text-[#444746] dark:text-[#c4c7c5] px-1">✕</button>
+          </div>
+          <div id="aiReplyActions" class="hidden flex flex-wrap gap-1.5 pt-1 border-t border-[#0b57d0]/15 dark:border-white/10"></div>
+        </div>
+      </div>
+    </header>
+
+    <!-- ===================================================================== -->
+    <!-- GŁÓWNA PRZESTRZEŃ ROBOCZA                                             -->
+    <!-- ===================================================================== -->
+    <main class="flex-1 px-3.5 pt-3 space-y-3">
+
+      <!-- Pasek filtrów hashtagów (widoczny w Magazynie) -->
+      <div id="tagBarSection" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar"></div>
+
+      <!-- BANER WYKRYTYCH DUPLIKATÓW ("PLA basic biały" == "PLA basic białe") -->
+      <div id="duplicateBanner" class="hidden rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-700/60 p-3 space-y-2">
+        <div class="flex items-start gap-2">
+          <span class="text-base">🧩</span>
+          <div class="text-xs text-amber-950 dark:text-amber-100 leading-snug" id="duplicateBannerText"></div>
+        </div>
+        <div class="flex items-center gap-2" id="duplicateBannerActions"></div>
+      </div>
+
+      <!-- =================================================================== -->
+      <!-- ZAKŁADKA 1: MÓJ MAGAZYN (EXPLORER W STYLU GOOGLE DRIVE)             -->
+      <!-- =================================================================== -->
+      <section id="tabView-drive" class="space-y-3">
+
+        <!-- Pasek ścieżki lokalizacji (Breadcrumbs w stylu Google Drive / Windows Explorer) -->
+        <div class="drive-card rounded-2xl p-2.5 space-y-2">
+          <div id="driveBreadcrumbs" class="flex items-center gap-1 text-xs font-medium overflow-x-auto no-scrollbar"></div>
+
+          <!-- Nagłówek bieżącego folderu + Przełącznik Siatka/Lista + Sortowanie -->
+          <div class="flex items-center justify-between gap-2 pt-1 border-t border-[#f0f4f9] dark:border-[#282a2c]">
+            <div class="min-w-0">
+              <h1 id="currentFolderTitle" class="text-base font-bold text-[#1f1f1f] dark:text-white truncate">Mój Magazyn</h1>
+              <p id="currentFolderSubtitle" class="text-[11px] text-[#5f6368] dark:text-[#9aa0a6] truncate">4 meble • Dotknij, aby otworzyć</p>
+            </div>
+
+            <div class="flex items-center gap-1.5 shrink-0">
+              <!-- Sortowanie -->
+              <select id="driveSortSelect" onchange="renderDriveView()" class="h-8 rounded-full bg-[#f0f4f9] dark:bg-[#282a2c] text-[11px] font-medium text-[#1f1f1f] dark:text-[#e3e3e3] px-2.5 focus:outline-none">
+                <option value="default">Domyślnie</option>
+                <option value="type">Typ / Kategoria</option>
+                <option value="weight_desc">Waga / Ilość ↓</option>
+                <option value="name_asc">Nazwa A–Z</option>
+                <option value="recent">Ostatnie zmiany</option>
+              </select>
+
+              <!-- Przełącznik widoku Google Drive: Siatka / Lista -->
+              <div class="inline-flex rounded-full bg-[#f0f4f9] dark:bg-[#282a2c] p-0.5 border border-[#e0e3eb] dark:border-[#333537]">
+                <button id="viewModeGridBtn" onclick="setDriveLayout('grid')" class="w-7 h-7 rounded-full flex items-center justify-center text-xs bg-white dark:bg-[#131314] text-[#0b57d0] dark:text-[#a8c7fa] shadow-sm" title="Widok siatki">
+                  ⊞
+                </button>
+                <button id="viewModeListBtn" onclick="setDriveLayout('list')" class="w-7 h-7 rounded-full flex items-center justify-center text-xs text-[#5f6368] dark:text-[#9aa0a6]" title="Widok listy">
+                  ☰
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Zawartość folderu (Regały / Szuflady / Przedmioty) -->
+        <div id="driveContentContainer"></div>
+      </section>
+
+      <!-- =================================================================== -->
+      <!-- ZAKŁADKA 2: W DRODZE (ZAMÓWIENIA)                                   -->
+      <!-- =================================================================== -->
+      <section id="tabView-orders" class="hidden space-y-3">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-base font-bold text-[#1f1f1f] dark:text-white">Paczki w drodze</h2>
+            <p class="text-xs text-[#5f6368] dark:text-[#9aa0a6]">Po odbiorze AI połączy je z istniejącymi szpulami</p>
+          </div>
+          <button onclick="openNewOrderModal()" class="h-9 px-3.5 rounded-full bg-[#d3e3fd] dark:bg-[#004a77] text-[#041e49] dark:text-[#c2e7ff] text-xs font-semibold">
+            + Dodaj paczkę
+          </button>
+        </div>
+        <div id="ordersContainer" class="space-y-2.5"></div>
+      </section>
+
+      <!-- =================================================================== -->
+      <!-- ZAKŁADKA 3: KODY I HASŁA                                            -->
+      <!-- =================================================================== -->
+      <section id="tabView-vault" class="hidden space-y-3">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-base font-bold text-[#1f1f1f] dark:text-white">Kody i hasła</h2>
+            <p class="text-xs text-[#5f6368] dark:text-[#9aa0a6]">Kłódki, szafki, komputery szkolne i PIN-y</p>
+          </div>
+          <button onclick="openNewVaultModal()" class="h-9 px-3.5 rounded-full bg-[#d3e3fd] dark:bg-[#004a77] text-[#041e49] dark:text-[#c2e7ff] text-xs font-semibold">
+            + Nowy wpis
+          </button>
+        </div>
+        <div id="vaultContainer" class="space-y-2.5"></div>
+      </section>
+
+      <!-- =================================================================== -->
+      <!-- ZAKŁADKA 4: KOSZ                                                    -->
+      <!-- =================================================================== -->
+      <section id="tabView-trash" class="hidden space-y-3">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-base font-bold text-[#1f1f1f] dark:text-white">Kosz</h2>
+            <p class="text-xs text-[#5f6368] dark:text-[#9aa0a6]">Usunięte elementy czekają tutaj na przywrócenie</p>
+          </div>
+          <button id="emptyTrashButton" onclick="confirmEmptyTrash()" class="h-9 px-3 rounded-full bg-rose-100 dark:bg-rose-950 text-rose-700 dark:text-rose-300 text-xs font-semibold">
+            Opróżnij kosz
+          </button>
+        </div>
+        <div id="trashContainer" class="space-y-2.5"></div>
+      </section>
+
+    </main>
+
+    <!-- ===================================================================== -->
+    <!-- PŁYWAJĄCY PRZYCISK "+ NOWY" (FAB W STYLU GOOGLE DRIVE)                -->
+    <!-- ===================================================================== -->
+    <button onclick="handleFabClick()" class="fixed bottom-20 right-4 sm:right-[calc(50%-224px)] z-30 h-14 px-5 rounded-2xl bg-[#c2e7ff] dark:bg-[#004a77] hover:brightness-95 text-[#001d35] dark:text-[#c2e7ff] shadow-lg shadow-slate-900/15 flex items-center gap-2.5 font-semibold text-sm transition active:scale-95">
+      <span class="text-xl leading-none font-bold">+</span>
+      <span id="fabLabel">Nowy</span>
+    </button>
+
+    <!-- ===================================================================== -->
+    <!-- DOLNA NAWIGACJA MATERIAL 3 (4 ZAKŁADKI)                               -->
+    <!-- ===================================================================== -->
+    <nav class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[480px] z-30 bg-[#f0f4f9]/95 dark:bg-[#1e1f20]/95 backdrop-blur-md border-t border-[#e0e3eb] dark:border-[#333537] px-2 py-1.5 grid grid-cols-4 gap-1">
+      <button id="navBtn-drive" onclick="switchTab('drive')" class="flex flex-col items-center justify-center py-1 rounded-2xl">
+        <span class="nav-pill px-4 py-1 rounded-full bg-[#c2e7ff] dark:bg-[#004a77] text-[#001d35] dark:text-[#c2e7ff] text-sm font-bold">📁</span>
+        <span class="text-[11px] font-semibold mt-0.5 text-[#1f1f1f] dark:text-white">Magazyn</span>
+      </button>
+      <button id="navBtn-orders" onclick="switchTab('orders')" class="flex flex-col items-center justify-center py-1 rounded-2xl">
+        <span class="nav-pill px-4 py-1 rounded-full text-sm">🚚</span>
+        <span class="text-[11px] font-medium mt-0.5 text-[#444746] dark:text-[#c4c7c5]">W drodze (<span id="badgeOrders">0</span>)</span>
+      </button>
+      <button id="navBtn-vault" onclick="switchTab('vault')" class="flex flex-col items-center justify-center py-1 rounded-2xl">
+        <span class="nav-pill px-4 py-1 rounded-full text-sm">🔐</span>
+        <span class="text-[11px] font-medium mt-0.5 text-[#444746] dark:text-[#c4c7c5]">Hasła (<span id="badgeVault">0</span>)</span>
+      </button>
+      <button id="navBtn-trash" onclick="switchTab('trash')" class="flex flex-col items-center justify-center py-1 rounded-2xl">
+        <span class="nav-pill px-4 py-1 rounded-full text-sm">🗑️</span>
+        <span class="text-[11px] font-medium mt-0.5 text-[#444746] dark:text-[#c4c7c5]">Kosz (<span id="badgeTrash">0</span>)</span>
+      </button>
+    </nav>
+
+  </div>
+
+  <!-- TOAST POWIADOMIENIA -->
+  <div id="toastStack" class="fixed top-4 left-1/2 -translate-x-1/2 w-[92%] max-w-[440px] z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- MODAL (BOTTOM SHEET NA TELEFONIE) -->
+  <div id="modalOverlay" class="fixed inset-0 bg-black/60 backdrop-blur-xs z-40 hidden items-end sm:items-center justify-center" onclick="closeModalIfOverlay(event)">
+    <div id="modalBox" class="bg-white dark:bg-[#1e1f20] border-t sm:border border-[#e0e3eb] dark:border-[#333537] w-full max-w-[480px] rounded-t-3xl sm:rounded-3xl p-5 max-h-[88vh] overflow-y-auto space-y-4 shadow-2xl"></div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. REALISTYCZNE ILUSTRACJE SVG MEBLI ZE ZDJĘĆ UŻYTKOWNIKA
+    // =========================================================================
+    function getFurnitureSvgDataUrl(presetKey) {
+      const svgs = {
+        white_tall_shelf: `
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 120" width="160" height="120">
+            <rect width="160" height="120" rx="14" fill="#e8eef7"/>
+            <!-- Biały wysoki regał 5-półkowy -->
+            <rect x="24" y="10" width="66" height="102" rx="3" fill="#ffffff" stroke="#cbd5e1" stroke-width="2.5"/>
+            <line x1="25" y1="30" x2="89" y2="30" stroke="#cbd5e1" stroke-width="2.5"/>
+            <line x1="25" y1="50" x2="89" y2="50" stroke="#cbd5e1" stroke-width="2.5"/>
+            <line x1="25" y1="70" x2="89" y2="70" stroke="#cbd5e1" stroke-width="2.5"/>
+            <line x1="25" y1="90" x2="89" y2="90" stroke="#cbd5e1" stroke-width="2.5"/>
+            <!-- Koszyk szary i pojemniki -->
+            <rect x="44" y="34" width="38" height="14" rx="2" fill="#94a3b8"/>
+            <rect x="48" y="54" width="34" height="14" rx="4" fill="#cbd5e1" opacity="0.85"/>
+            <rect x="46" y="73" width="36" height="15" rx="2" fill="#d6b48c"/>
+            <!-- Biała obudowa PC obok regału -->
+            <rect x="96" y="48" width="42" height="64" rx="5" fill="#f8fafc" stroke="#94a3b8" stroke-width="2"/>
+            <rect x="102" y="54" width="30" height="44" rx="2" fill="#e2e8f0"/>
+            <circle cx="117" cy="70" r="6" fill="#818cf8" opacity="0.5"/>
+            <circle cx="117" cy="86" r="6" fill="#38bdf8" opacity="0.5"/>
+          </svg>`,
+        brown_door_shelf: `
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 120" width="160" height="120">
+            <rect width="160" height="120" rx="14" fill="#f3ece4"/>
+            <!-- Brązowy wąski regał -->
+            <rect x="30" y="10" width="56" height="102" rx="3" fill="#a47551" stroke="#6f4e37" stroke-width="2.5"/>
+            <line x1="31" y1="28" x2="85" y2="28" stroke="#6f4e37" stroke-width="2.5"/>
+            <line x1="31" y1="46" x2="85" y2="46" stroke="#6f4e37" stroke-width="2.5"/>
+            <line x1="31" y1="68" x2="85" y2="68" stroke="#6f4e37" stroke-width="2.5"/>
+            <line x1="31" y1="88" x2="85" y2="88" stroke="#6f4e37" stroke-width="2.5"/>
+            <!-- Okrągłe pojemniki na filamenty -->
+            <rect x="35" y="14" width="21" height="12" rx="3" fill="#cbd5e1" stroke="#475569" stroke-width="1"/>
+            <rect x="60" y="14" width="21" height="12" rx="3" fill="#cbd5e1" stroke="#475569" stroke-width="1"/>
+            <!-- Stojak na breloki -->
+            <line x1="46" y1="49" x2="46" y2="66" stroke="#1e293b" stroke-width="2"/>
+            <circle cx="42" cy="54" r="3" fill="#ef4444"/><circle cx="50" cy="54" r="3" fill="#3b82f6"/>
+            <!-- Żółta i różowa szpula w pojemnikach -->
+            <rect x="36" y="72" width="22" height="14" rx="3" fill="#e2e8f0"/><rect x="40" y="75" width="14" height="8" fill="#eab308"/>
+            <rect x="60" y="91" width="22" height="14" rx="3" fill="#e2e8f0"/><rect x="64" y="94" width="14" height="8" fill="#ec4899"/>
+            <!-- Fragment drzwi obok -->
+            <rect x="98" y="16" width="38" height="96" rx="2" fill="#c89d74" stroke="#8c6239" stroke-width="2"/>
+            <rect x="112" y="28" width="10" height="22" rx="1" fill="#e2e8f0"/>
+            <rect x="112" y="58" width="10" height="22" rx="1" fill="#e2e8f0"/>
+          </svg>`,
+        desk_3_drawers: `
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 120" width="160" height="120">
+            <rect width="160" height="120" rx="14" fill="#eef2f6"/>
+            <!-- Blat biurka -->
+            <rect x="18" y="20" width="124" height="8" rx="2" fill="#b08968" stroke="#7f5539" stroke-width="1.5"/>
+            <!-- Korpus szafki pod biurkiem -->
+            <rect x="36" y="28" width="88" height="84" fill="#c39e7a" stroke="#7f5539" stroke-width="2"/>
+            <!-- Zielony koszyk na górnej półce -->
+            <rect x="44" y="32" width="44" height="16" rx="3" fill="#65a30d" stroke="#3f6212" stroke-width="1.5"/>
+            <!-- 3 białe szuflady ze srebrnymi uchwytami -->
+            <rect x="40" y="52" width="80" height="18" rx="2" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+            <rect x="68" y="59" width="24" height="3.5" rx="1.5" fill="#94a3b8"/>
+            <rect x="40" y="72" width="80" height="18" rx="2" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+            <rect x="68" y="79" width="24" height="3.5" rx="1.5" fill="#94a3b8"/>
+            <rect x="40" y="92" width="80" height="18" rx="2" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+            <rect x="68" y="99" width="24" height="3.5" rx="1.5" fill="#94a3b8"/>
+          </svg>`,
+        printer_3_drawers: `
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 120" width="160" height="120">
+            <rect width="160" height="120" rx="14" fill="#ebeff5"/>
+            <!-- Drukarka 3D stojąca na szafce -->
+            <rect x="46" y="8" width="68" height="34" rx="4" fill="#1e293b" stroke="#475569" stroke-width="2"/>
+            <rect x="54" y="13" width="44" height="24" rx="2" fill="#334155"/>
+            <rect x="36" y="12" width="10" height="28" rx="2" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
+            <!-- Biała szafka 3-szufladowa pod drukarką -->
+            <rect x="34" y="42" width="92" height="70" rx="3" fill="#ffffff" stroke="#cbd5e1" stroke-width="2"/>
+            <rect x="39" y="48" width="82" height="18" rx="2" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
+            <rect x="39" y="69" width="82" height="18" rx="2" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
+            <rect x="39" y="90" width="82" height="18" rx="2" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
+          </svg>`
+      };
+      return `data:image/svg+xml;utf8,${encodeURIComponent(svgs[presetKey] || svgs.white_tall_shelf)}`;
+    }
+
+    // =========================================================================
+    // 2. GENERATOR WIZUALIZACJI AI DLA PRZEDMIOTÓW (HDMI, FILAMENTY, USB, DYSZE...)
+    // =========================================================================
+    function detectColorHex(text) {
+      const l = (text || '').toLowerCase();
+      if (l.includes('różow') || l.includes('pink')) return { main: '#ec4899', light: '#f9a8d4', name: 'Różowy' };
+      if (l.includes('biał') || l.includes('white')) return { main: '#e2e8f0', light: '#ffffff', name: 'Biały' };
+      if (l.includes('czarn') || l.includes('black')) return { main: '#334155', light: '#64748b', name: 'Czarny' };
+      if (l.includes('niebiesk') || l.includes('blue') || l.includes('błękit')) return { main: '#2563eb', light: '#60a5fa', name: 'Niebieski' };
+      if (l.includes('czerwon') || l.includes('red')) return { main: '#dc2626', light: '#f87171', name: 'Czerwony' };
+      if (l.includes('zielon') || l.includes('green')) return { main: '#16a34a', light: '#4ade80', name: 'Zielony' };
+      if (l.includes('żółt') || l.includes('yellow') || l.includes('złot')) return { main: '#eab308', light: '#fde047', name: 'Żółty' };
+      if (l.includes('pomarańcz') || l.includes('orange')) return { main: '#ea580c', light: '#fb923c', name: 'Pomarańczowy' };
+      if (l.includes('fiolet') || l.includes('purple')) return { main: '#9333ea', light: '#c084fc', name: 'Fioletowy' };
+      if (l.includes('szar') || l.includes('srebr') || l.includes('grey')) return { main: '#64748b', light: '#cbd5e1', name: 'Szary' };
+      return { main: '#0b57d0', light: '#60a5fa', name: '' };
+    }
+
+    function generateItemVisualizationSvg(name, category = 'inne') {
+      const l = (name || '').toLowerCase();
+      const col = detectColorHex(l);
+      let badge = 'ITEM';
+      let bg = '#eef3fc';
+      let artwork = '';
+
+      if (l.includes('hdmi')) {
+        badge = 'HDMI 2.1';
+        bg = '#1e293b';
+        artwork = `
+          <path d="M18 76 C 18 42, 62 78, 62 42" fill="none" stroke="#0f172a" stroke-width="8" stroke-linecap="round"/>
+          <path d="M18 76 C 18 42, 62 78, 62 42" fill="none" stroke="#475569" stroke-width="2" stroke-dasharray="4 3"/>
+          <!-- Złota wtyczka HDMI -->
+          <rect x="49" y="24" width="26" height="20" rx="3" fill="#334155" stroke="#94a3b8" stroke-width="1.5"/>
+          <polygon points="53,15 71,15 73,24 51,24" fill="#f59e0b" stroke="#fef08a" stroke-width="1"/>
+          <line x1="57" y1="18" x2="67" y2="18" stroke="#78350f" stroke-width="1.5"/>
+        `;
+      } else if (l.includes('usb') || l.includes('kabel') || l.includes('ładowark') || l.includes('zasilacz')) {
+        badge = l.includes('usb-c') ? 'USB-C' : 'KABEL';
+        bg = '#1e293b';
+        artwork = `
+          <path d="M22 75 C 22 48, 58 68, 58 40" fill="none" stroke="#38bdf8" stroke-width="6" stroke-linecap="round"/>
+          <rect x="48" y="24" width="20" height="18" rx="3" fill="#e2e8f0"/>
+          <rect x="52" y="14" width="12" height="10" rx="3" fill="#94a3b8" stroke="#cbd5e1" stroke-width="1.5"/>
+        `;
+      } else if (category === 'filament' || /(filament|pla|petg|abs|tpu|asa|szpul)/i.test(l)) {
+        badge = l.includes('petg') ? 'PETG' : (l.includes('tpu') ? 'TPU' : 'PLA');
+        bg = '#0f172a';
+        artwork = `
+          <!-- Szpula 3D z nawiniętym filamentem -->
+          <ellipse cx="45" cy="46" rx="28" ry="28" fill="#1e293b" stroke="#64748b" stroke-width="2"/>
+          <circle cx="45" cy="46" r="22" fill="${col.main}" stroke="${col.light}" stroke-width="2"/>
+          <circle cx="45" cy="46" r="17" fill="none" stroke="#000000" stroke-opacity="0.22" stroke-width="2" stroke-dasharray="3 2"/>
+          <circle cx="45" cy="46" r="9" fill="#0f172a" stroke="#94a3b8" stroke-width="2"/>
+          <path d="M67 46 Q 78 58 74 74" fill="none" stroke="${col.light}" stroke-width="3" stroke-linecap="round"/>
+        `;
+      } else if (category === 'czesci3d' || l.includes('dysz') || l.includes('hotend')) {
+        badge = '0.4 MM';
+        bg = '#1e1b4b';
+        artwork = `
+          <!-- Mosiężna/stalowa dysza drukarki 3D -->
+          <rect x="33" y="18" width="24" height="14" rx="2" fill="#94a3b8" stroke="#cbd5e1" stroke-width="1.5"/>
+          <polygon points="30,32 60,32 56,46 34,46" fill="#f59e0b" stroke="#fde047" stroke-width="1.5"/>
+          <polygon points="36,46 54,46 47,64 43,64" fill="#d97706" stroke="#fde047" stroke-width="1.5"/>
+        `;
+      } else if (category === 'ubrania' || /(skarpet|spodni|t-shirt|koszulk|bluz)/i.test(l)) {
+        badge = 'UBRANIA';
+        bg = '#e0f2fe';
+        artwork = `
+          <path d="M28 22 L62 22 L72 36 L62 42 L62 72 L28 72 L28 42 L18 36 Z" fill="${col.main}" stroke="#0284c7" stroke-width="2" stroke-linejoin="round"/>
+        `;
+      } else if (category === 'narzedzia' || /(śrub|klucz|imbus|narzędz)/i.test(l)) {
+        badge = 'NARZĘDZIA';
+        bg = '#fff7ed';
+        artwork = `
+          <rect x="40" y="38" width="10" height="34" rx="4" fill="#ea580c" stroke="#9a3412" stroke-width="1.5"/>
+          <rect x="43" y="14" width="4" height="24" fill="#64748b"/>
+          <polygon points="41,14 49,14 47,10 43,10" fill="#94a3b8"/>
+        `;
+      } else if (l.includes('brelok') || l.includes('figurk')) {
+        badge = 'WYDRUK';
+        bg = '#fdf4ff';
+        artwork = `
+          <circle cx="45" cy="20" r="7" fill="none" stroke="#94a3b8" stroke-width="2.5"/>
+          <rect x="31" y="28" width="28" height="36" rx="10" fill="${col.main}" stroke="${col.light}" stroke-width="2"/>
+          <circle cx="40" cy="42" r="2.5" fill="#ffffff"/><circle cx="50" cy="42" r="2.5" fill="#ffffff"/>
+        `;
+      } else {
+        badge = 'RZECZ';
+        bg = '#edf2fa';
+        artwork = `
+          <rect x="24" y="24" width="42" height="40" rx="8" fill="${col.main}" fill-opacity="0.22" stroke="${col.main}" stroke-width="2.5"/>
+          <line x1="24" y1="36" x2="66" y2="36" stroke="${col.main}" stroke-width="2"/>
+        `;
+      }
+
+      return `data:image/svg+xml;utf8,${encodeURIComponent(`
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 90 90" width="90" height="90">
+          <rect width="90" height="90" rx="16" fill="${bg}"/>
+          ${artwork}
+          <rect x="14" y="71" width="62" height="14" rx="7" fill="#000000" fill-opacity="0.58"/>
+          <text x="45" y="81" text-anchor="middle" fill="#ffffff" font-family="monospace" font-size="8.5" font-weight="bold">${badge}</text>
+        </svg>
+      `)}`;
+    }
+
+    // =========================================================================
+    // 3. STAN DOMYŚLNY DOPASOWANY DO 4 ZDJĘĆ UŻYTKOWNIKA
+    // =========================================================================
+    const STORAGE_KEY = 'gdrive_magazyn_ai_v3';
+    const API_KEY_STORAGE = 'gdrive_magazyn_gemini_key';
+    const THEME_STORAGE = 'gdrive_magazyn_theme';
+
+    const CATEGORIES = {
+      filament: { label: 'Filament 3D', icon: '🧵' },
+      ubrania: { label: 'Ubrania', icon: '👕' },
+      elektronika: { label: 'Elektronika', icon: '🔌' },
+      czesci3d: { label: 'Części 3D', icon: '🔩' },
+      narzedzia: { label: 'Narzędzia', icon: '🛠️' },
+      inne: { label: 'Inne', icon: '📦' }
+    };
+
+    const DEFAULT_STATE = {
+      shelves: [
+        {
+          id: 'shelf-1',
+          nfcId: 'shelf:01',
+          name: 'Biały regał (koło PC)',
+          location: 'Wysoki biały regał 5-półkowy obok białej obudowy komputera',
+          svgPreset: 'white_tall_shelf',
+          photo: '',
+          updatedAt: Date.now() - 3600000,
+          boxes: [
+            {
+              id: 'box-1-1',
+              nfcId: 'box:01',
+              name: 'Okrągłe pojemniki na filamenty (półka 3)',
+              appearance: 'Przezroczyste okrągłe pojemniki z czarnymi uchwytami',
+              photo: '',
+              updatedAt: Date.now() - 1800000,
+              items: [
+                {
+                  id: 'it-1',
+                  name: 'Różowy filament PLA Basic',
+                  category: 'filament',
+                  weightCurrent: 1000,
+                  weightMax: 1000,
+                  quantity: 1,
+                  unit: 'szpula',
+                  note: 'Bambu Lab PLA Basic w szczelnym pojemniku',
+                  tags: ['#filament', '#PLA', '#różowy', '#drukarka3D'],
+                  photo: '',
+                  updatedAt: Date.now() - 1800000
+                },
+                {
+                  id: 'it-2',
+                  name: 'PLA Basic Biały',
+                  category: 'filament',
+                  weightCurrent: 850,
+                  weightMax: 1000,
+                  quantity: 1,
+                  unit: 'szpula',
+                  note: 'Szpula główna biała',
+                  tags: ['#filament', '#PLA', '#biały'],
+                  photo: '',
+                  updatedAt: Date.now() - 2500000
+                }
+              ]
+            },
+            {
+              id: 'box-1-2',
+              nfcId: 'box:02',
+              name: 'Szary koszyk z otworami (półka 2)',
+              appearance: 'Ażurowy szary koszyk obok białych butelek i kartonów',
+              photo: '',
+              updatedAt: Date.now() - 4000000,
+              items: [
+                {
+                  id: 'it-3',
+                  name: 'Izopropanol IPA 99% + klej do stołu',
+                  category: 'czesci3d',
+                  quantity: 2,
+                  unit: 'szt.',
+                  note: 'Chemia do czyszczenia płyt roboczych',
+                  tags: ['#drukarka3D', '#chemia'],
+                  photo: '',
+                  updatedAt: Date.now() - 4000000
+                }
+              ]
+            },
+            {
+              id: 'box-1-3',
+              nfcId: 'box:03',
+              name: 'Kartony i zapasy (półka 4)',
+              appearance: 'Brązowe kartoniki z białymi etykietami',
+              photo: '',
+              updatedAt: Date.now() - 7200000,
+              items: [
+                {
+                  id: 'it-4',
+                  name: 'Zapasowe dysze 0.4 mm Hardened Steel',
+                  category: 'czesci3d',
+                  quantity: 3,
+                  unit: 'szt.',
+                  note: 'W oryginalnych pudełkach',
+                  tags: ['#drukarka3D', '#części'],
+                  photo: '',
+                  updatedAt: Date.now() - 7200000
+                }
+              ]
+            }
+          ]
+        },
+        {
+          id: 'shelf-2',
+          nfcId: 'shelf:02',
+          name: 'Regał brązowy (przy drzwiach)',
+          location: 'Wysoki regał drewniany między szafą a drzwiami',
+          svgPreset: 'brown_door_shelf',
+          photo: '',
+          updatedAt: Date.now() - 5000000,
+          boxes: [
+            {
+              id: 'box-2-1',
+              nfcId: 'box:04',
+              name: 'Górne pojemniki na filamenty',
+              appearance: '6 okrągłych pojemników na najwyższej półce',
+              photo: '',
+              updatedAt: Date.now() - 5000000,
+              items: [
+                {
+                  id: 'it-5',
+                  name: 'Żółty filament PLA Basic',
+                  category: 'filament',
+                  weightCurrent: 920,
+                  weightMax: 1000,
+                  quantity: 1,
+                  unit: 'szpula',
+                  note: '',
+                  tags: ['#filament', '#PLA', '#żółty'],
+                  photo: '',
+                  updatedAt: Date.now() - 5000000
+                },
+                {
+                  id: 'it-6',
+                  name: 'Zielony filament PETG',
+                  category: 'filament',
+                  weightCurrent: 780,
+                  weightMax: 1000,
+                  quantity: 1,
+                  unit: 'szpula',
+                  note: '',
+                  tags: ['#filament', '#PETG', '#zielony'],
+                  photo: '',
+                  updatedAt: Date.now() - 5200000
+                }
+              ]
+            },
+            {
+              id: 'box-2-2',
+              nfcId: 'box:05',
+              name: 'Stojaki na breloki i gadżety 3D',
+              appearance: 'Czarne ekspozytory z brelokami i figurkami (środkowa półka)',
+              photo: '',
+              updatedAt: Date.now() - 6000000,
+              items: [
+                {
+                  id: 'it-7',
+                  name: 'Gotowe breloki 3D (Mario, Stitch, świąteczne)',
+                  category: 'inne',
+                  quantity: 18,
+                  unit: 'szt.',
+                  note: 'Gotowe wydruki na prezenty',
+                  tags: ['#wydruki3D', '#breloki'],
+                  photo: '',
+                  updatedAt: Date.now() - 6000000
+                }
+              ]
+            },
+            {
+              id: 'box-2-3',
+              nfcId: 'box:06',
+              name: 'Dolny duży plastikowy pojemnik',
+              appearance: 'Duży przezroczysty box na samym dole regału',
+              photo: '',
+              updatedAt: Date.now() - 9000000,
+              items: [
+                {
+                  id: 'it-8',
+                  name: 'Zestaw elementów i zapasowych części',
+                  category: 'inne',
+                  quantity: 1,
+                  unit: 'zestaw',
+                  note: 'Woreczki strunowe z drobnicą',
+                  tags: ['#różne', '#części'],
+                  photo: '',
+                  updatedAt: Date.now() - 9000000
+                }
+              ]
+            }
+          ]
+        },
+        {
+          id: 'shelf-3',
+          nfcId: 'shelf:03',
+          name: 'Biurko (3 szuflady + koszyk)',
+          location: 'Biurko przy stanowisku komputerowym',
+          svgPreset: 'desk_3_drawers',
+          photo: '',
+          updatedAt: Date.now() - 10000000,
+          boxes: [
+            {
+              id: 'box-3-0',
+              nfcId: 'box:07',
+              name: 'Zielony koszyk pod blatem',
+              appearance: 'Zielony ażurowy koszyk nad górną szufladą',
+              photo: '',
+              updatedAt: Date.now() - 10000000,
+              items: [
+                {
+                  id: 'it-9',
+                  name: 'Kabel HDMI 2.1 (2m, opleciony)',
+                  category: 'elektronika',
+                  quantity: 2,
+                  unit: 'szt.',
+                  note: 'Pod ręką przy PC',
+                  tags: ['#elektronika', '#kable', '#HDMI'],
+                  photo: '',
+                  updatedAt: Date.now() - 10000000
+                }
+              ]
+            },
+            {
+              id: 'box-3-1',
+              nfcId: 'box:08',
+              name: 'Szuflada 1 (górna)',
+              appearance: 'Pierwsza biała szuflada ze srebrnym uchwytem',
+              photo: '',
+              updatedAt: Date.now() - 11000000,
+              items: [
+                {
+                  id: 'it-10',
+                  name: 'Kable USB-C i ładowarki',
+                  category: 'elektronika',
+                  quantity: 5,
+                  unit: 'szt.',
+                  note: '',
+                  tags: ['#elektronika', '#kable'],
+                  photo: '',
+                  updatedAt: Date.now() - 11000000
+                }
+              ]
+            },
+            {
+              id: 'box-3-2',
+              nfcId: 'box:09',
+              name: 'Szuflada 2 (środkowa)',
+              appearance: 'Druga biała szuflada ze srebrnym uchwytem',
+              photo: '',
+              updatedAt: Date.now() - 12000000,
+              items: [
+                {
+                  id: 'it-11',
+                  name: 'Zestaw wkrętaków precyzyjnych i imbusów',
+                  category: 'narzedzia',
+                  quantity: 1,
+                  unit: 'zestaw',
+                  note: 'Do serwisu PC i drukarki',
+                  tags: ['#narzędzia'],
+                  photo: '',
+                  updatedAt: Date.now() - 12000000
+                }
+              ]
+            },
+            {
+              id: 'box-3-3',
+              nfcId: 'box:10',
+              name: 'Szuflada 3 (dolna)',
+              appearance: 'Trzecia dolna biała szuflada pod biurkiem',
+              photo: '',
+              updatedAt: Date.now() - 13000000,
+              items: [
+                {
+                  id: 'it-12',
+                  name: 'Ciepłe skarpety bawełniane',
+                  category: 'ubrania',
+                  quantity: 4,
+                  unit: 'pary',
+                  note: 'Zapas w dolnej szufladzie',
+                  tags: ['#ubrania', '#skarpetki'],
+                  photo: '',
+                  updatedAt: Date.now() - 13000000
+                }
+              ]
+            }
+          ]
+        },
+        {
+          id: 'shelf-4',
+          nfcId: 'shelf:04',
+          name: 'Szafka pod drukarką (3 szuflady)',
+          location: 'Biała komoda 3-szufladowa bezpośrednio pod drukarką 3D',
+          svgPreset: 'printer_3_drawers',
+          photo: '',
+          updatedAt: Date.now() - 14000000,
+          boxes: [
+            {
+              id: 'box-4-1',
+              nfcId: 'box:11',
+              name: 'Szuflada 1 (górna pod drukarką)',
+              appearance: 'Górna biała szuflada pod drukarką 3D',
+              photo: '',
+              updatedAt: Date.now() - 14000000,
+              items: [
+                {
+                  id: 'it-13',
+                  name: 'Szpachla, cążki i narzędzia do zdejmowania wydruków',
+                  category: 'narzedzia',
+                  quantity: 1,
+                  unit: 'zestaw',
+                  note: '',
+                  tags: ['#drukarka3D', '#narzędzia'],
+                  photo: '',
+                  updatedAt: Date.now() - 14000000
+                }
+              ]
+            },
+            {
+              id: 'box-4-2',
+              nfcId: 'box:12',
+              name: 'Szuflada 2 (środkowa pod drukarką)',
+              appearance: 'Środkowa biała szuflada',
+              photo: '',
+              updatedAt: Date.now() - 15000000,
+              items: [
+                {
+                  id: 'it-14',
+                  name: 'Czarny filament PLA Basic',
+                  category: 'filament',
+                  weightCurrent: 950,
+                  weightMax: 1000,
+                  quantity: 1,
+                  unit: 'szpula',
+                  note: 'Podręczna szpula pod drukarką',
+                  tags: ['#filament', '#PLA', '#czarny'],
+                  photo: '',
+                  updatedAt: Date.now() - 15000000
+                }
+              ]
+            },
+            {
+              id: 'box-4-3',
+              nfcId: 'box:13',
+              name: 'Szuflada 3 (dolna pod drukarką)',
+              appearance: 'Dolna biała szuflada',
+              photo: '',
+              updatedAt: Date.now() - 16000000,
+              items: [
+                {
+                  id: 'it-15',
+                  name: 'Płyty robocze PEI (teksturowana i gładka)',
+                  category: 'czesci3d',
+                  quantity: 2,
+                  unit: 'szt.',
+                  note: 'Zapasowe blachy magnetyczne',
+                  tags: ['#drukarka3D', '#części'],
+                  photo: '',
+                  updatedAt: Date.now() - 16000000
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      orders: [
+        {
+          id: 'ord-1',
+          title: 'Dostawa filamentów Bambu Lab',
+          status: 'W doręczeniu',
+          eta: 'Dzisiaj',
+          items: [
+            { name: 'PLA Basic Biały', category: 'filament', weightCurrent: 1000, weightMax: 1000, quantity: 1, unit: 'szpula', tags: ['#filament', '#PLA', '#biały'] }
+          ]
+        }
+      ],
+      vault: [
+        {
+          id: 'v-1',
+          type: 'password',
+          title: 'Komputer szkoła — sala 4',
+          login: 'uczeń / stanowisko 04',
+          secret: 'admin123',
+          note: 'Konto lokalne na zajęciach informatycznych',
+          tags: ['#szkoła', '#komputer', '#hasła']
+        },
+        {
+          id: 'v-2',
+          type: 'code',
+          title: 'Kłódka — Szatnia w pracy',
+          login: 'Szafka nr 14',
+          secret: '4829',
+          note: 'Lewy rząd przy wejściu',
+          tags: ['#praca', '#kody', '#kłódka']
+        }
+      ],
+      trash: []
+    };
+
+    let state = loadState();
+    let activeTab = 'drive';
+    let currentShelfId = null;
+    let currentBoxId = null;
+    let driveLayout = 'grid'; // 'grid' | 'list'
+    let activeTagFilter = '';
+    let revealedSecrets = new Set();
+    let lastScannedTag = null;
+    let pendingProposal = null;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return structuredClone(DEFAULT_STATE);
+        const parsed = JSON.parse(raw);
+        if (!Array.isArray(parsed.trash)) parsed.trash = [];
+        if (!Array.isArray(parsed.vault)) parsed.vault = [];
+        return parsed;
+      } catch {
+        return structuredClone(DEFAULT_STATE);
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        updateBadges();
+        renderTagBar();
+        checkForDuplicatesBanner();
+      } catch {
+        showToast('Brak miejsca w pamięci przeglądarki — zmniejsz zdjęcia.', 'error');
+      }
+    }
+
+    // =========================================================================
+    // 4. INTELIGENTNA NORMALIZACJA NAZW POLSKICH I ŁĄCZENIE DUPLIKATÓW
+    // ("PLA basic białe" == "PLA basic biały" == "białego PLA basic")
+    // =========================================================================
+    function normalizePolishProductSignature(name) {
+      const stopWords = new Set(['filament', 'filamentu', 'szpula', 'szpule', 'szpuli', 'od', 'do', 'na', 'z', 'w', 'i', 'bambu', 'lab']);
+      const tokens = (name || '')
+        .toLowerCase()
+        .replace(/[^a-ząćęłńóśźż0-9.+_-]+/gi, ' ')
+        .trim()
+        .split(/\s+/)
+        .filter(w => w.length >= 2 && !stopWords.has(w))
+        .map(w => {
+          // Normalizacja polskich końcówek przymiotników i rzeczowników (biały/białe/białego/białym -> biał)
+          if (w.length > 4) {
+            return w.replace(/(ego|emu|ymi|ych|ą|ę|y|e|a|o|u)$/i, '');
+          }
+          return w;
+        });
+
+      return Array.from(new Set(tokens)).sort().join('|');
+    }
+
+    function findAllDuplicatePairs() {
+      const all = [];
+      state.shelves.forEach(s => s.boxes.forEach(b => b.items.forEach(it => {
+        const sig = normalizePolishProductSignature(it.name);
+        if (sig) all.push({ shelf: s, box: b, item: it, sig });
+      })));
+
+      const groups = {};
+      all.forEach(entry => {
+        if (!groups[entry.sig]) groups[entry.sig] = [];
+        groups[entry.sig].push(entry);
+      });
+
+      return Object.values(groups).filter(g => g.length >= 2);
+    }
+
+    function checkForDuplicatesBanner() {
+      const banner = document.getElementById('duplicateBanner');
+      if (activeTab !== 'drive') {
+        banner.classList.add('hidden');
+        return;
+      }
+
+      const dupGroups = findAllDuplicatePairs();
+      if (dupGroups.length === 0) {
+        banner.classList.add('hidden');
+        return;
+      }
+
+      const firstPair = dupGroups[0];
+      const a = firstPair[0];
+      const b = firstPair[1];
+      const combinedWeight = (a.item.weightCurrent || 0) + (b.item.weightCurrent || 0);
+      const combinedQty = (a.item.quantity || 1) + (b.item.quantity || 1);
+      const resultLabel = a.item.category === 'filament' ? `${combinedWeight} g` : `${combinedQty} szt.`;
+
+      document.getElementById('duplicateBannerText').innerHTML = `
+        <strong>Wykryto podobne pozycje:</strong> „${escapeHtml(a.item.name)}” oraz „${escapeHtml(b.item.name)}”. Połączyć w jeden wpis (<strong>${resultLabel}</strong>)?
+      `;
+      document.getElementById('duplicateBannerActions').innerHTML = `
+        <button onclick="mergeTwoItems('${a.shelf.id}', '${a.box.id}', '${a.item.id}', '${b.shelf.id}', '${b.box.id}', '${b.item.id}')" class="h-8 px-3.5 rounded-full bg-amber-600 text-white text-xs font-semibold">
+          🔗 Połącz w jedno
+        </button>
+        <button onclick="document.getElementById('duplicateBanner').classList.add('hidden')" class="h-8 px-3 rounded-full bg-black/5 dark:bg-white/10 text-xs text-amber-900 dark:text-amber-200">
+          Zostaw osobno
+        </button>
+      `;
+      banner.classList.remove('hidden');
+    }
+
+    function mergeTwoItems(s1Id, b1Id, i1Id, s2Id, b2Id, i2Id) {
+      const s1 = state.shelves.find(s => s.id === s1Id);
+      const b1 = s1?.boxes.find(b => b.id === b1Id);
+      const it1 = b1?.items.find(i => i.id === i1Id);
+
+      const s2 = state.shelves.find(s => s.id === s2Id);
+      const b2 = s2?.boxes.find(b => b.id === b2Id);
+      const idx2 = b2?.items.findIndex(i => i.id === i2Id) ?? -1;
+
+      if (!it1 || !b2 || idx2 === -1) return;
+      const [it2] = b2.items.splice(idx2, 1);
+
+      if (it1.category === 'filament') {
+        it1.weightCurrent = (it1.weightCurrent || 0) + (it2.weightCurrent || 0);
+        it1.weightMax = Math.max(it1.weightMax || 1000, it1.weightCurrent);
+      } else {
+        it1.quantity = (it1.quantity || 1) + (it2.quantity || 1);
+      }
+      it1.tags = Array.from(new Set([...(it1.tags || []), ...(it2.tags || [])]));
+      it1.updatedAt = Date.now();
+
+      saveState();
+      renderDriveView();
+      const summary = it1.category === 'filament' ? `${it1.weightCurrent} g` : `${it1.quantity} szt.`;
+      showToast(`Połączono w „${it1.name}” (${summary})!`);
+    }
+
+    // =========================================================================
+    // 5. WIDOK GOOGLE DRIVE (BREADCRUMBS, SIATKA/LISTA, REGAŁY -> SZUFLADY -> RZECZY)
+    // =========================================================================
+    function setDriveLayout(mode) {
+      driveLayout = mode;
+      const gridBtn = document.getElementById('viewModeGridBtn');
+      const listBtn = document.getElementById('viewModeListBtn');
+      const activeCls = 'w-7 h-7 rounded-full flex items-center justify-center text-xs bg-white dark:bg-[#131314] text-[#0b57d0] dark:text-[#a8c7fa] shadow-sm';
+      const inactiveCls = 'w-7 h-7 rounded-full flex items-center justify-center text-xs text-[#5f6368] dark:text-[#9aa0a6]';
+      gridBtn.className = mode === 'grid' ? activeCls : inactiveCls;
+      listBtn.className = mode === 'list' ? activeCls : inactiveCls;
+      renderDriveView();
+    }
+
+    function navigateToRoot() {
+      currentShelfId = null;
+      currentBoxId = null;
+      activeTagFilter = '';
+      document.getElementById('globalSearchInput').value = '';
+      switchTab('drive');
+    }
+
+    function openShelfFolder(shelfId) {
+      currentShelfId = shelfId;
+      currentBoxId = null;
+      renderDriveView();
+    }
+
+    function openBoxFolder(shelfId, boxId) {
+      activeTab = 'drive';
+      currentShelfId = shelfId;
+      currentBoxId = boxId;
+      switchTab('drive');
+    }
+
+    function renderDriveView() {
+      const rawSearch = document.getElementById('globalSearchInput').value.trim();
+      const searchQ = rawSearch.toLowerCase();
+      document.getElementById('clearSearchBtn').classList.toggle('hidden', !searchQ && !activeTagFilter);
+
+      // Sprawdź, czy użytkownik wpisał komendę akcji w górnym pasku wyszukiwania
+      const aiHintBox = document.getElementById('searchAsAiHint');
+      const isActionPhrase = /^(wrzuć|wrzuc|włóż|wloz|dodaj|dorzuć|dorzuc|zużyłem|zuzyłem|zabrałem|zabralem|zabierz|zamówiłem|zamowilem|gdzie jest)\b/i.test(rawSearch);
+      if (isActionPhrase && rawSearch.length > 4) {
+        document.getElementById('searchAsAiHintText').textContent = `✨ Wykonaj jako polecenie AI: „${rawSearch}”`;
+        aiHintBox.classList.remove('hidden');
+      } else {
+        aiHintBox.classList.add('hidden');
+      }
+
+      const breadcrumbs = document.getElementById('driveBreadcrumbs');
+      const titleEl = document.getElementById('currentFolderTitle');
+      const subEl = document.getElementById('currentFolderSubtitle');
+      const container = document.getElementById('driveContentContainer');
+      const sortMode = document.getElementById('driveSortSelect').value;
+
+      // WYNIKI WYSZUKIWANIA GLOBALNEGO
+      if (searchQ || activeTagFilter) {
+        breadcrumbs.innerHTML = `
+          <button onclick="clearSearch()" class="px-2 py-1 rounded-lg hover:bg-black/5 dark:hover:bg-white/10 text-[#0b57d0] dark:text-[#a8c7fa]">Mój Magazyn</button>
+          <span class="text-[#5f6368]">›</span>
+          <span class="px-2 py-1 rounded-lg bg-[#d3e3fd] dark:bg-[#004a77] text-[#041e49] dark:text-[#c2e7ff]">Wyniki wyszukiwania</span>
+        `;
+        titleEl.textContent = searchQ ? `Wyniki dla „${searchQ}”` : `Tag ${activeTagFilter}`;
+
+        const matches = [];
+        state.shelves.forEach(s => s.boxes.forEach(b => b.items.forEach(it => {
+          const hay = `${it.name} ${it.note || ''} ${(it.tags || []).join(' ')} ${b.name} ${s.name}`.toLowerCase();
+          const okQ = !searchQ || hay.includes(searchQ);
+          const okT = !activeTagFilter || (it.tags || []).includes(activeTagFilter);
+          if (okQ && okT) matches.push({ shelf: s, box: b, item: it });
+        })));
+
+        subEl.textContent = `Znaleziono ${matches.length} poz.`;
+        if (matches.length === 0) {
+          container.innerHTML = `
+            <div class="drive-card rounded-3xl p-8 text-center space-y-2">
+              <div class="text-4xl">🔍</div>
+              <p class="font-semibold text-sm">Brak pasujących przedmiotów</p>
+              <p class="text-xs text-[#5f6368] dark:text-[#9aa0a6]">Spróbuj wpisać inną nazwę lub wyczyść filtr.</p>
+            </div>`;
+          return;
+        }
+
+        container.innerHTML = `<div class="space-y-2.5">${matches.map(m => renderItemCardDrive(m.item, m.shelf.id, m.box.id, `${m.shelf.name} › ${m.box.name}`)).join('')}</div>`;
+        return;
+      }
+
+      // POZIOM 3: WEWNĄTRZ SZUFLADY / PUDEŁKA
+      if (currentShelfId && currentBoxId) {
+        const shelf = state.shelves.find(s => s.id === currentShelfId);
+        const box = shelf?.boxes.find(b => b.id === currentBoxId);
+        if (!shelf || !box) { navigateToRoot(); return; }
+
+        breadcrumbs.innerHTML = `
+          <button onclick="openShelfFolder(null)" class="px-2 py-1 rounded-lg hover:bg-black/5 dark:hover:bg-white/10 text-[#5f6368] dark:text-[#9aa0a6] shrink-0">Mój Magazyn</button>
+          <span class="text-[#5f6368]">›</span>
+          <button onclick="openShelfFolder('${shelf.id}')" class="px-2 py-1 rounded-lg hover:bg-black/5 dark:hover:bg-white/10 text-[#5f6368] dark:text-[#9aa0a6] truncate max-w-[125px]">${escapeHtml(shelf.name)}</button>
+          <span class="text-[#5f6368]">›</span>
+          <span class="px-2 py-1 rounded-lg bg-[#d3e3fd] dark:bg-[#004a77] text-[#041e49] dark:text-[#c2e7ff] font-semibold truncate">${escapeHtml(box.name)}</span>
+        `;
+
+        titleEl.textContent = box.name;
+        subEl.textContent = `${box.items.length} poz. • Tag NFC: ${box.nfcId}`;
+        document.getElementById('fabLabel').textContent = 'Dodaj rzecz';
+
+        const sortedItems = sortItemsList(box.items, sortMode);
+
+        container.innerHTML = `
+          <!-- Nagłówek karty pudełka/szuflady z akcjami -->
+          <div class="drive-card rounded-2xl p-3 mb-3 flex items-center justify-between gap-2.5 ${lastScannedTag === box.nfcId ? 'nfc-flash' : ''}">
+            <div class="flex items-center gap-2.5 min-w-0">
+              ${box.photo
+                ? `<img src="${box.photo}" class="w-12 h-12 rounded-xl object-cover shrink-0 border border-[#e0e3eb] dark:border-[#333537]" />`
+                : `<div class="w-12 h-12 rounded-xl bg-[#edf2fa] dark:bg-[#282a2c] text-[#0b57d0] dark:text-[#a8c7fa] flex items-center justify-center text-2xl shrink-0">📂</div>`
+              }
+              <div class="min-w-0">
+                <p class="text-xs text-[#5f6368] dark:text-[#9aa0a6] truncate">${escapeHtml(box.appearance || 'Brak opisu wyglądu')}</p>
+                <button onclick="copyString('${escapeHtml(box.nfcId)}', 'Skopiowano ID NFC: ${escapeHtml(box.nfcId)}')" class="mt-1 text-[11px] font-mono px-2 py-0.5 rounded-full bg-[#edf2fa] dark:bg-[#282a2c] text-[#0b57d0] dark:text-[#a8c7fa]">
+                  📡 ${escapeHtml(box.nfcId)}
+                </button>
+              </div>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button onclick="openEditBoxModal('${shelf.id}', '${box.id}')" class="h-9 px-3 rounded-full bg-[#f0f4f9] dark:bg-[#282a2c] text-xs font-medium">Edytuj</button>
+              <button onclick="confirmDeleteToTrash('box', '${shelf.id}', '${box.id}')" class="h-9 px-3 rounded-full bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-300 text-xs font-medium">Usuń</button>
+            </div>
+          </div>
+
+          ${sortedItems.length === 0
+            ? `<div class="drive-card rounded-3xl p-8 text-center space-y-2">
+                <div class="text-4xl">📭</div>
+                <p class="font-semibold text-sm">Ta szuflada / pudełko jest puste</p>
+                <p class="text-xs text-[#5f6368] dark:text-[#9aa0a6]">Kliknij <strong>+ Dodaj rzecz</strong> w prawym dolnym rogu lub podyktuj Asystentowi AI.</p>
+               </div>`
+            : `<div class="space-y-2.5">${sortedItems.map(it => renderItemCardDrive(it, shelf.id, box.id)).join('')}</div>`
+          }
+        `;
+        return;
+      }
+
+      // POZIOM 2: WEWNĄTRZ MEBLA / REGAŁU (LISTA SZUFLAD I PUDEŁEK)
+      if (currentShelfId) {
+        const shelf = state.shelves.find(s => s.id === currentShelfId);
+        if (!shelf) { navigateToRoot(); return; }
+
+        breadcrumbs.innerHTML = `
+          <button onclick="openShelfFolder(null)" class="px-2 py-1 rounded-lg hover:bg-black/5 dark:hover:bg-white/10 text-[#5f6368] dark:text-[#9aa0a6] shrink-0">Mój Magazyn</button>
+          <span class="text-[#5f6368]">›</span>
+          <span class="px-2 py-1 rounded-lg bg-[#d3e3fd] dark:bg-[#004a77] text-[#041e49] dark:text-[#c2e7ff] font-semibold truncate">${escapeHtml(shelf.name)}</span>
+        `;
+
+        titleEl.textContent = shelf.name;
+        subEl.textContent = `${shelf.boxes.length} szuflad / pojemników • ${shelf.nfcId}`;
+        document.getElementById('fabLabel').textContent = 'Nowa szuflada';
+
+        const shelfThumb = shelf.photo || getFurnitureSvgDataUrl(shelf.svgPreset);
+
+        container.innerHTML = `
+          <!-- Karta podglądu mebla z możliwością podpięcia własnego zdjęcia -->
+          <div class="drive-card rounded-2xl p-3 mb-3 flex items-center gap-3 ${lastScannedTag === shelf.nfcId ? 'nfc-flash' : ''}">
+            <img src="${shelfThumb}" alt="${escapeHtml(shelf.name)}" class="w-20 h-16 rounded-xl object-cover border border-[#e0e3eb] dark:border-[#333537] shrink-0" />
+            <div class="min-w-0 flex-1 space-y-1">
+              <p class="text-xs text-[#5f6368] dark:text-[#9aa0a6] line-clamp-2">${escapeHtml(shelf.location || '')}</p>
+              <div class="flex items-center gap-1.5 pt-0.5">
+                <button onclick="openEditShelfModal('${shelf.id}')" class="h-8 px-3 rounded-full bg-[#edf2fa] dark:bg-[#282a2c] text-[#0b57d0] dark:text-[#a8c7fa] text-xs font-semibold">
+                  📷 Zdjęcie / Edytuj
+                </button>
+                <button onclick="confirmDeleteToTrash('shelf', '${shelf.id}')" class="h-8 px-2.5 rounded-full bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-300 text-xs font-medium">
+                  Usuń
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Szuflady / Pojemniki w stylu folderów Google Drive -->
+          <div class="${driveLayout === 'grid' ? 'grid grid-cols-2 gap-2.5' : 'space-y-2'}">
+            ${shelf.boxes.map(box => {
+              const boxScanned = lastScannedTag === box.nfcId ? 'nfc-flash' : '';
+              if (driveLayout === 'list') {
+                return `
+                  <div onclick="openBoxFolder('${shelf.id}', '${box.id}')" class="drive-card rounded-2xl px-3.5 py-3 flex items-center justify-between gap-2.5 cursor-pointer ${boxScanned}">
+                    <div class="flex items-center gap-3 min-w-0">
+                      <span class="text-xl text-[#5f6368] dark:text-[#9aa0a6]">📁</span>
+                      <div class="min-w-0">
+                        <div class="text-sm font-semibold truncate">${escapeHtml(box.name)}</div>
+                        <div class="text-[11px] text-[#5f6368] dark:text-[#9aa0a6] truncate">${box.items.length} poz. • ${escapeHtml(box.nfcId)}</div>
+                      </div>
+                    </div>
+                    <span class="text-[#5f6368] text-sm">›</span>
+                  </div>
+                `;
+              }
+              return `
+                <div onclick="openBoxFolder('${shelf.id}', '${box.id}')" class="drive-card rounded-2xl p-3 cursor-pointer flex flex-col justify-between space-y-2.5 ${boxScanned}">
+                  <div class="flex items-start justify-between gap-1">
+                    ${box.photo
+                      ? `<img src="${box.photo}" class="w-11 h-11 rounded-xl object-cover border border-[#e0e3eb] dark:border-[#333537]" />`
+                      : `<div class="w-11 h-11 rounded-xl bg-[#edf2fa] dark:bg-[#282a2c] text-[#0b57d0] dark:text-[#a8c7fa] flex items-center justify-center text-xl">📁</div>`
+                    }
+                    <span class="text-[10px] font-mono px-2 py-0.5 rounded-full bg-[#f0f4f9] dark:bg-[#282a2c] text-[#5f6368] dark:text-[#9aa0a6]">
+                      ${box.items.length} poz.
+                    </span>
+                  </div>
+                  <div>
+                    <h3 class="text-xs font-bold leading-snug line-clamp-2">${escapeHtml(box.name)}</h3>
+                    <p class="text-[10px] text-[#5f6368] dark:text-[#9aa0a6] truncate mt-0.5">${escapeHtml(box.appearance || box.nfcId)}</p>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        `;
+        return;
+      }
+
+      // POZIOM 1: GŁÓWNY WIDOK "MÓJ MAGAZYN" (4 MEBLE ZE ZDJĘĆ)
+      breadcrumbs.innerHTML = `
+        <span class="px-2.5 py-1 rounded-lg bg-[#d3e3fd] dark:bg-[#004a77] text-[#041e49] dark:text-[#c2e7ff] font-semibold">🏠 Mój Magazyn</span>
+      `;
+      titleEl.textContent = 'Mój Magazyn';
+      const totalItemsCount = state.shelves.reduce((acc, s) => acc + s.boxes.reduce((a, b) => a + b.items.length, 0), 0);
+      subEl.textContent = `${state.shelves.length} regały/szafki • Łącznie ${totalItemsCount} rzeczy`;
+      document.getElementById('fabLabel').textContent = 'Nowy regał';
+
+      container.innerHTML = `
+        <div class="${driveLayout === 'grid' ? 'grid grid-cols-2 gap-3' : 'space-y-2.5'}">
+          ${state.shelves.map(shelf => {
+            const itemsCount = shelf.boxes.reduce((acc, b) => acc + b.items.length, 0);
+            const thumb = shelf.photo || getFurnitureSvgDataUrl(shelf.svgPreset);
+            const scanned = lastScannedTag === shelf.nfcId ? 'nfc-flash' : '';
+
+            if (driveLayout === 'list') {
+              return `
+                <div onclick="openShelfFolder('${shelf.id}')" class="drive-card rounded-2xl p-2.5 flex items-center justify-between gap-3 cursor-pointer ${scanned}">
+                  <div class="flex items-center gap-3 min-w-0">
+                    <img src="${thumb}" class="w-14 h-12 rounded-xl object-cover border border-[#e0e3eb] dark:border-[#333537] shrink-0" />
+                    <div class="min-w-0">
+                      <h3 class="text-sm font-bold truncate">${escapeHtml(shelf.name)}</h3>
+                      <p class="text-[11px] text-[#5f6368] dark:text-[#9aa0a6]">${shelf.boxes.length} szuflad/półek • ${itemsCount} poz.</p>
+                    </div>
+                  </div>
+                  <button onclick="event.stopPropagation(); openEditShelfModal('${shelf.id}')" class="h-8 px-2.5 rounded-full bg-[#f0f4f9] dark:bg-[#282a2c] text-xs shrink-0">Edytuj</button>
+                </div>
+              `;
+            }
+
+            return `
+              <div onclick="openShelfFolder('${shelf.id}')" class="drive-card rounded-2xl overflow-hidden cursor-pointer flex flex-col justify-between ${scanned}">
+                <div class="relative bg-[#edf2fa] dark:bg-[#282a2c]">
+                  <img src="${thumb}" alt="${escapeHtml(shelf.name)}" class="w-full h-28 object-cover" />
+                  <button onclick="event.stopPropagation(); simulateNfcScan('${escapeHtml(shelf.nfcId)}')" class="absolute top-2 left-2 text-[10px] font-mono px-2 py-0.5 rounded-full bg-white/90 dark:bg-black/75 text-[#0b57d0] dark:text-[#a8c7fa] font-semibold shadow-xs">
+                    📡 ${escapeHtml(shelf.nfcId)}
+                  </button>
+                  <button onclick="event.stopPropagation(); openEditShelfModal('${shelf.id}')" class="absolute top-2 right-2 w-7 h-7 rounded-full bg-white/90 dark:bg-black/75 text-xs flex items-center justify-center shadow-xs" title="Wgraj zdjęcie lub edytuj">
+                    📷
+                  </button>
+                </div>
+                <div class="p-3 space-y-1">
+                  <h3 class="text-xs font-bold leading-snug line-clamp-2">${escapeHtml(shelf.name)}</h3>
+                  <p class="text-[11px] text-[#5f6368] dark:text-[#9aa0a6]">${shelf.boxes.length} miejsc • <strong>${itemsCount}</strong> poz.</p>
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `;
+    }
+
+    // KARTA PRZEDMIOTU Z WIZUALIZACJĄ AI, EDYCJĄ I BEZPIECZNYM USUWANIEM
+    function renderItemCardDrive(item, shelfId, boxId, pathOverride = '') {
+      const isFilament = item.category === 'filament' && typeof item.weightCurrent === 'number';
+      const maxW = item.weightMax || 1000;
+      const pct = isFilament ? Math.max(0, Math.min(100, Math.round((item.weightCurrent / maxW) * 100))) : 100;
+      const barColor = pct > 45 ? 'bg-emerald-500' : pct > 20 ? 'bg-amber-500' : 'bg-rose-500';
+      const visualSrc = item.photo || generateItemVisualizationSvg(item.name, item.category);
+
+      return `
+        <div class="drive-card rounded-2xl p-3 space-y-2.5">
+          <div class="flex items-start gap-3">
+            <img src="${visualSrc}" alt="${escapeHtml(item.name)}" class="w-16 h-16 rounded-2xl object-cover border border-[#e0e3eb] dark:border-[#333537] shrink-0" />
+            <div class="min-w-0 flex-1 space-y-1">
+              <div class="flex items-start justify-between gap-1.5">
+                <h4 class="text-sm font-bold leading-snug">${escapeHtml(item.name)}</h4>
+              </div>
+              ${pathOverride ? `<button onclick="openBoxFolder('${shelfId}', '${boxId}')" class="text-[11px] text-[#0b57d0] dark:text-[#a8c7fa] underline block text-left">📁 ${escapeHtml(pathOverride)}</button>` : ''}
+              ${item.note ? `<p class="text-[11px] text-[#5f6368] dark:text-[#9aa0a6] line-clamp-2">${escapeHtml(item.note)}</p>` : ''}
+              <div class="flex flex-wrap gap-1 pt-0.5">
+                ${(item.tags || []).map(t => `<span class="text-[10px] font-mono px-2 py-0.5 rounded-full bg-[#f0f4f9] dark:bg-[#282a2c] text-[#0b57d0] dark:text-[#a8c7fa]">${escapeHtml(t)}</span>`).join('')}
+              </div>
+            </div>
+          </div>
+
+          ${isFilament ? `
+            <div class="rounded-xl bg-[#f8fafd] dark:bg-[#131314] border border-[#e0e3eb] dark:border-[#282a2c] p-2.5 space-y-2">
+              <div class="flex items-center justify-between text-xs">
+                <span class="text-[#5f6368] dark:text-[#9aa0a6]">Waga szpuli:</span>
+                <span class="font-mono font-bold ${pct <= 20 ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-700 dark:text-emerald-400'}">${item.weightCurrent}g / ${maxW}g (${pct}%)</span>
+              </div>
+              <div class="w-full h-2 bg-[#e0e3eb] dark:bg-[#282a2c] rounded-full overflow-hidden">
+                <div class="${barColor} h-full transition-all" style="width: ${pct}%"></div>
+              </div>
+              <div class="flex items-center justify-between gap-1.5">
+                <div class="flex items-center gap-1.5">
+                  <button onclick="quickAdjustWeight('${shelfId}', '${boxId}', '${item.id}', -50)" class="h-8 px-2.5 rounded-full bg-white dark:bg-[#282a2c] border border-[#e0e3eb] dark:border-[#333537] text-xs font-mono">-50g</button>
+                  <button onclick="quickAdjustWeight('${shelfId}', '${boxId}', '${item.id}', -100)" class="h-8 px-2.5 rounded-full bg-white dark:bg-[#282a2c] border border-[#e0e3eb] dark:border-[#333537] text-xs font-mono">-100g</button>
+                </div>
+                <button onclick="openEditItemModal('${shelfId}', '${boxId}', '${item.id}')" class="h-8 px-3 rounded-full bg-[#d3e3fd] dark:bg-[#004a77] text-[#041e49] dark:text-[#c2e7ff] text-xs font-semibold">
+                  ± Kalkulator g
+                </button>
+              </div>
+            </div>
+          ` : `
+            <div class="flex items-center justify-between rounded-xl bg-[#f8fafd] dark:bg-[#131314] border border-[#e0e3eb] dark:border-[#282a2c] px-3 py-1.5 text-xs">
+              <span class="text-[#5f6368] dark:text-[#9aa0a6]">Stan:</span>
+              <div class="flex items-center gap-2">
+                <button onclick="quickAdjustQty('${shelfId}', '${boxId}', '${item.id}', -1)" class="w-7 h-7 rounded-full bg-white dark:bg-[#282a2c] border border-[#e0e3eb] dark:border-[#333537] font-bold">-</button>
+                <span class="font-mono font-bold px-1">${item.quantity || 1} ${escapeHtml(item.unit || 'szt.')}</span>
+                <button onclick="quickAdjustQty('${shelfId}', '${boxId}', '${item.id}', 1)" class="w-7 h-7 rounded-full bg-white dark:bg-[#282a2c] border border-[#e0e3eb] dark:border-[#333537] font-bold">+</button>
+              </div>
+            </div>
+          `}
+
+          <!-- Przyciski akcji: Edytuj / Połącz / Usuń (z potwierdzeniem) -->
+          <div class="grid grid-cols-2 gap-2 pt-0.5">
+            <button onclick="openEditItemModal('${shelfId}', '${boxId}', '${item.id}')" class="h-9 rounded-full bg-[#f0f4f9] dark:bg-[#282a2c] text-xs font-semibold flex items-center justify-center gap-1.5">
+              <span>✏️</span>
+              <span>Edytuj / Wizualizacja</span>
+            </button>
+            <button onclick="confirmDeleteToTrash('item', '${shelfId}', '${boxId}', '${item.id}')" class="h-9 rounded-full bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 text-xs font-semibold flex items-center justify-center gap-1.5">
+              <span>🗑️</span>
+              <span>Usuń</span>
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    function sortItemsList(items, mode) {
+      const arr = [...items];
+      if (mode === 'type') return arr.sort((a, b) => (a.category || '').localeCompare(b.category || ''));
+      if (mode === 'weight_desc') {
+        return arr.sort((a, b) => {
+          const valA = a.category === 'filament' ? (a.weightCurrent || 0) : (a.quantity || 1);
+          const valB = b.category === 'filament' ? (b.weightCurrent || 0) : (b.quantity || 1);
+          return valB - valA;
+        });
+      }
+      if (mode === 'name_asc') return arr.sort((a, b) => (a.name || '').localeCompare(b.name || '', 'pl'));
+      if (mode === 'recent') return arr.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+      return arr;
+    }
+
+    function clearSearch(rerender = true) {
+      activeTagFilter = '';
+      document.getElementById('globalSearchInput').value = '';
+      document.getElementById('searchAsAiHint').classList.add('hidden');
+      document.getElementById('clearSearchBtn').classList.add('hidden');
+      if (rerender) {
+        renderTagBar();
+        renderDriveView();
+      }
+    }
+
+    function runSearchInputAsAiCommand() {
+      const cmd = document.getElementById('globalSearchInput').value.trim();
+      if (!cmd) return;
+      clearSearch(false);
+      processAiCommand(cmd);
+    }
+
+    function renderTagBar() {
+      const bar = document.getElementById('tagBarSection');
+      if (activeTab !== 'drive') { bar.innerHTML = ''; return; }
+
+      const counts = {};
+      state.shelves.forEach(s => s.boxes.forEach(b => b.items.forEach(it => {
+        (it.tags || []).forEach(t => counts[t] = (counts[t] || 0) + 1);
+      })));
+
+      const tags = Object.entries(counts).sort((a, b) => b[1] - a[1]).slice(0, 8).map(([t]) => t);
+      bar.innerHTML = tags.map(tag => {
+        const active = activeTagFilter === tag;
+        return `<button onclick="toggleTag('${escapeHtml(tag)}')" class="shrink-0 text-[11px] font-mono px-3 py-1 rounded-full border transition ${
+          active
+            ? 'bg-[#0b57d0] dark:bg-[#a8c7fa] text-white dark:text-[#041e49] border-transparent font-semibold'
+            : 'bg-white dark:bg-[#1e1f20] border-[#e0e3eb] dark:border-[#333537] text-[#444746] dark:text-[#c4c7c5]'
+        }">${escapeHtml(tag)}</button>`;
+      }).join('');
+    }
+
+    function toggleTag(tag) {
+      activeTagFilter = activeTagFilter === tag ? '' : tag;
+      renderTagBar();
+      renderDriveView();
+    }
+
+    // =========================================================================
+    // 6. INTELIGENTNY ASYSTENT AI (ROZUMIENIE ODMIAN, ZASOBÓW, HASEŁ I DUPLIKATÓW)
+    // =========================================================================
+    function showAiReply(html, actionsHtml = '') {
+      const card = document.getElementById('aiReplyCard');
+      const actions = document.getElementById('aiReplyActions');
+      document.getElementById('aiReplyText').innerHTML = html;
+      if (actionsHtml) {
+        actions.innerHTML = actionsHtml;
+        actions.classList.remove('hidden');
+      } else {
+        actions.innerHTML = '';
+        actions.classList.add('hidden');
+      }
+      card.classList.remove('hidden');
+    }
+
+    function dismissAiReply() {
+      document.getElementById('aiReplyCard').classList.add('hidden');
+      pendingProposal = null;
+    }
+
+    function runPresetPrompt(text) {
+      document.getElementById('aiPromptInput').value = text;
+      processAiCommand(text);
+    }
+
+    function handleAiFormSubmit(e) {
+      e.preventDefault();
+      const inp = document.getElementById('aiPromptInput');
+      const val = inp.value.trim();
+      if (!val) return;
+      processAiCommand(val);
+      inp.value = '';
+    }
+
+    async function processAiCommand(promptText) {
+      // Automatyczne wyczyszczenie paska wyszukiwania, aby widok przełączył się na docelowy pojemnik
+      clearSearch(false);
+
+      const apiKey = localStorage.getItem(API_KEY_STORAGE);
+      if (apiKey) {
+        try {
+          showAiReply('<span class="animate-pulse">⏳ Gemini analizuje magazyn...</span>');
+          await processWithGeminiApi(promptText, apiKey);
+          return;
+        } catch (err) {
+          console.warn(err);
+          showToast('Błąd połączenia z Gemini API — używam lokalnego AI.', 'warn');
+        }
+      }
+      processWithSmartLocalNlu(promptText);
+    }
+
+    // Normalizacja polskich odmian wyrazów (np. "zielonego koszyka" -> "zielon|koszyk")
+    function stemPolishPhrase(text) {
+      const stop = new Set(['do', 'na', 'w', 'we', 'z', 'ze', 'pod', 'nad', 'przy', 'koło', 'kolo', 'i', 'oraz', 'ten', 'tego', 'tej', 'tym']);
+      return (text || '')
+        .toLowerCase()
+        .replace(/[^a-ząćęłńóśźż0-9]+/gi, ' ')
+        .trim()
+        .split(/\s+/)
+        .filter(w => w.length >= 2 && !stop.has(w))
+        .map(w => {
+          if (w === 'pierwszej' || w === 'pierwsza' || w === 'pierwszy') return '1';
+          if (w === 'drugiej' || w === 'druga' || w === 'drugi') return '2';
+          if (w === 'trzeciej' || w === 'trzecia' || w === 'trzeci') return '3';
+          if (w === 'czwartej' || w === 'czwarta' || w === 'czwarty') return '4';
+          if (w.length > 4) {
+            return w.replace(/(ego|emu|ymi|ych|ami|ach|om|ów|ow|ka|ki|ku|em|ie|ą|ę|y|e|a|o|u)$/i, '');
+          }
+          return w;
+        });
+    }
+
+    function findShelfByNaturalText(textLower) {
+      if (textLower.includes('biał')) return state.shelves.find(s => s.name.toLowerCase().includes('biał'));
+      if (textLower.includes('brąz') || textLower.includes('braz') || textLower.includes('drzwi')) return state.shelves.find(s => s.name.toLowerCase().includes('brąz'));
+      if (textLower.includes('biurk')) return state.shelves.find(s => s.name.toLowerCase().includes('biurk'));
+      if (textLower.includes('drukark') || textLower.includes('komod')) return state.shelves.find(s => s.name.toLowerCase().includes('drukark'));
+
+      const numMatch = textLower.match(/regał[u]?\s*(pierwsz|drug|trzec|czwart|\d)/);
+      if (numMatch) {
+        const map = { pierwsz: 0, '1': 0, drug: 1, '2': 1, trzec: 2, '3': 2, czwart: 3, '4': 3 };
+        const idx = map[numMatch[1]] ?? (parseInt(numMatch[1], 10) - 1);
+        if (state.shelves[idx]) return state.shelves[idx];
+      }
+      return null;
+    }
+
+    // Inteligentne dopasowanie konkretnego pojemnika / koszyka / szuflady lub regału
+    function resolveTargetLocation(locStr) {
+      const locLower = (locStr || '').toLowerCase().trim();
+      const queryStems = stemPolishPhrase(locLower);
+
+      // 1. Szukaj bezpośredniego dopasowania wśród pudełek, koszyków i szuflad
+      let bestBoxMatch = null;
+      let bestBoxScore = 0;
+
+      state.shelves.forEach(shelf => {
+        shelf.boxes.forEach(box => {
+          const boxHay = `${box.name} ${box.appearance || ''}`.toLowerCase();
+          const boxStems = new Set(stemPolishPhrase(boxHay));
+          let score = 0;
+          queryStems.forEach(st => {
+            if (boxStems.has(st) || boxHay.includes(st)) score += 2;
+          });
+          // Dodatkowy punkt, jeśli w frazie występuje też nazwa mebla (np. "szuflada 1 pod drukarką")
+          const shelfStems = stemPolishPhrase(shelf.name);
+          queryStems.forEach(st => {
+            if (shelfStems.includes(st)) score += 1;
+          });
+
+          if (score > bestBoxScore) {
+            bestBoxScore = score;
+            bestBoxMatch = { shelf, box };
+          }
+        });
+      });
+
+      if (bestBoxMatch && bestBoxScore >= 2) {
+        return bestBoxMatch;
+      }
+
+      // 2. Jeśli podano sam regał/mebel (np. "białego regału"), dopasuj mebel i ewentualny numer szuflady
+      const matchedShelf = findShelfByNaturalText(locLower);
+      if (matchedShelf) {
+        const drawerNumM = locLower.match(/(\d+|pierwsz|drug|trzec|czwart)/);
+        let chosenBox = matchedShelf.boxes[0] || null;
+        if (drawerNumM) {
+          const numMap = { pierwsz: '1', drug: '2', trzec: '3', czwart: '4' };
+          const dNum = numMap[drawerNumM[1]] || drawerNumM[1];
+          const byNum = matchedShelf.boxes.find(b => b.name.includes(dNum));
+          if (byNum) chosenBox = byNum;
+        }
+        return { shelf: matchedShelf, box: chosenBox };
+      }
+
+      return null;
+    }
+
+    function parseQuantityAndItem(itemStr) {
+      const trimmed = itemStr.trim();
+      const numM = trimmed.match(/^(\d+)\s*(kg|kilo|g|gram|szt\.?|sztuk[ai]?|par[ay]?|szpul[ei]?)?\s+(.+)/i);
+      let weightG = 1000;
+      let qty = 1;
+      let unit = 'szt.';
+      let cleanName = trimmed;
+
+      if (numM) {
+        const n = parseInt(numM[1], 10);
+        const u = (numM[2] || '').toLowerCase();
+        cleanName = numM[3].trim();
+        if (u === 'kg' || u === 'kilo') {
+          weightG = n * 1000;
+          qty = 1;
+        } else if (u === 'g' || u === 'gram') {
+          weightG = n;
+          qty = 1;
+        } else {
+          qty = n;
+          if (u.startsWith('par')) unit = 'pary';
+        }
+      }
+
+      cleanName = cleanName.charAt(0).toUpperCase() + cleanName.slice(1);
+      const isFil = /(filament|pla|petg|abs|tpu|asa)/i.test(cleanName);
+      const cat = isFil
+        ? 'filament'
+        : /(kabel|hdmi|usb|ładowark|zasilacz)/i.test(cleanName)
+          ? 'elektronika'
+          : /(dysz|hotend|płyt|pei)/i.test(cleanName)
+            ? 'czesci3d'
+            : /(skarpet|spodni|koszulk|bluz)/i.test(cleanName)
+              ? 'ubrania'
+              : /(śrub|klucz|imbus|szpachl|cążk)/i.test(cleanName)
+                ? 'narzedzia'
+                : 'inne';
+
+      return {
+        name: cleanName,
+        category: cat,
+        weightCurrent: isFil ? weightG : undefined,
+        weightMax: isFil ? Math.max(1000, weightG) : undefined,
+        quantity: isFil ? 1 : qty,
+        unit: isFil ? 'szpula' : unit,
+        tags: generateAutoTags(cleanName)
+      };
+    }
+
+    function processWithSmartLocalNlu(raw) {
+      const text = raw.trim().replace(/[.!?]+$/, '');
+      const lower = text.toLowerCase();
+
+      // A. PYTANIE O HASŁO LUB KOD (np. "Jakie jest hasło do komputera w sali 4?")
+      if (/(hasło|kod|pin|kłódk|sal[ai]|komputer)/i.test(lower) && !/(zamów|zużył|zabrał|dodaj|dorzuć)/i.test(lower)) {
+        const queryTokens = lower
+          .replace(/(jakie|jest|hasło|kod|do|w|na|podaj|pokaż|\?)/gi, ' ')
+          .trim()
+          .split(/\s+/)
+          .filter(w => w.length >= 2);
+
+        let bestVault = null;
+        let bestScore = 0;
+        state.vault.forEach(v => {
+          const hay = `${v.title} ${v.login || ''} ${v.note || ''} ${(v.tags || []).join(' ')}`.toLowerCase();
+          let score = 0;
+          queryTokens.forEach(tok => {
+            const stem = tok.length > 4 ? tok.slice(0, -1) : tok;
+            if (hay.includes(stem)) score++;
+          });
+          if (score > bestScore) { bestScore = score; bestVault = v; }
+        });
+
+        if (bestVault) {
+          revealedSecrets.add(bestVault.id);
+          switchTab('vault');
+          showAiReply(`🔐 <strong>${escapeHtml(bestVault.title)}</strong>${bestVault.login ? ` (${escapeHtml(bestVault.login)})` : ''}:<br>Hasło / kod: <span class="font-mono font-bold text-sm px-2 py-0.5 rounded bg-white/70 dark:bg-black/40">${escapeHtml(bestVault.secret)}</span>`);
+          return;
+        }
+      }
+
+      // B. ZUŻYCIE / ZABRANIE (np. "Zużyłem 100 g różowego PLA", "Zabrałem 5 kg z regału brązowego")
+      const takeMatch = lower.match(/(?:zużyłem|zużyłam|zabrałem|zabrałam|wyjąłem|odejmij)\s+(\d+)\s*(kg|kilo|g|gram|szt\.?)?\s*(.*)/i);
+      if (takeMatch) {
+        const num = parseInt(takeMatch[1], 10);
+        const unit = (takeMatch[2] || '').toLowerCase();
+        const grams = (unit === 'kg' || unit === 'kilo') ? num * 1000 : num;
+        const isWeight = ['kg', 'kilo', 'g', 'gram'].includes(unit);
+
+        const rest = takeMatch[3].trim();
+        const parts = rest.split(/\s+(?:z|ze)\s+/i);
+        const itemPart = parts[0].trim();
+        const shelfPart = parts.slice(1).join(' ').trim();
+
+        const targetShelf = shelfPart ? findShelfByNaturalText(shelfPart) : null;
+        if (shelfPart && !targetShelf) {
+          showAiReply(`Nie znalazłem mebla pasującego do <strong>„${escapeHtml(shelfPart)}”</strong>.`);
+          return;
+        }
+
+        const searchShelves = targetShelf ? [targetShelf] : state.shelves;
+        const itemSigTokens = normalizePolishProductSignature(itemPart).split('|').filter(Boolean);
+
+        const candidates = [];
+        searchShelves.forEach(s => s.boxes.forEach(b => b.items.forEach(it => {
+          const hay = `${it.name} ${it.category} ${(it.tags || []).join(' ')}`.toLowerCase();
+          if (itemSigTokens.length === 0) {
+            if (isWeight && it.category === 'filament') candidates.push({ shelf: s, box: b, item: it, score: 1 });
+          } else {
+            let score = 0;
+            itemSigTokens.forEach(tok => { if (hay.includes(tok)) score++; });
+            if (score > 0) candidates.push({ shelf: s, box: b, item: it, score });
+          }
+        })));
+
+        if (candidates.length === 0) {
+          const where = targetShelf ? `w <strong>${escapeHtml(targetShelf.name)}</strong>` : 'w magazynie';
+          showAiReply(`W ${where} <strong>nie ma takiego produktu</strong>${itemPart ? ` (${escapeHtml(itemPart)})` : ''}.`);
+          return;
+        }
+
+        candidates.sort((a, b) => b.score - a.score);
+        const top = candidates[0];
+
+        if (top.item.category === 'filament') {
+          const available = top.item.weightCurrent || 0;
+          if (available < grams) {
+            showAiReply(`W <strong>${escapeHtml(top.shelf.name)}</strong> (<em>${escapeHtml(top.box.name)}</em>) znajduje się tylko <strong>${available} g</strong> (${escapeHtml(top.item.name)}), więc nie można odjąć ${grams} g.`);
+            return;
+          }
+          top.item.weightCurrent = available - grams;
+          top.item.updatedAt = Date.now();
+          saveState();
+          openBoxFolder(top.shelf.id, top.box.id);
+          showAiReply(`Odjęto <strong>${grams} g</strong> z <strong>${escapeHtml(top.item.name)}</strong> (<em>${escapeHtml(top.shelf.name)} › ${escapeHtml(top.box.name)}</em>). Pozostało: <strong>${top.item.weightCurrent} g</strong>.`);
+          showToast(`Pozostało ${top.item.weightCurrent} g`);
+          return;
+        } else {
+          top.item.quantity = Math.max(0, (top.item.quantity || 1) - num);
+          top.item.updatedAt = Date.now();
+          saveState();
+          openBoxFolder(top.shelf.id, top.box.id);
+          showAiReply(`Odjęto <strong>${num} szt.</strong> z <strong>${escapeHtml(top.item.name)}</strong>. Pozostało: <strong>${top.item.quantity} szt.</strong>`);
+          return;
+        }
+      }
+
+      // C. ZAMÓWIENIE W DRODZE Z INTELIGENTNYM WYKRYWANIEM DUPLIKATU ("Zamówiłem 1 kg PLA basic biały")
+      if (/(zamówiłem|zamówiłam|kupiłem|w drodze)/i.test(lower)) {
+        const body = text.replace(/^(zamówiłem|zamówiłam|kupiłem)\s*/i, '').trim();
+        const itemsRaw = body.split(/,|\bi\b/i).map(x => x.trim()).filter(Boolean);
+
+        const parsedOrderItems = itemsRaw.map(chunk => {
+          const m = chunk.match(/^(\d+)\s*(kg|kilo|g|gram|szt\.?|szpul[ei]?)?\s+(.+)/i);
+          let qty = 1;
+          let weight = 1000;
+          let name = chunk;
+
+          if (m) {
+            const val = parseInt(m[1], 10);
+            const u = (m[2] || '').toLowerCase();
+            name = m[3].trim();
+            if (u === 'kg' || u === 'kilo') {
+              qty = val;
+              weight = 1000;
+            } else if (u === 'g' || u === 'gram') {
+              qty = 1;
+              weight = val;
+            } else {
+              qty = val;
+            }
+          }
+
+          if (!/(pla|petg|filament)/i.test(name) && /(pla|filament)/i.test(lower)) {
+            name = `${name} filament PLA`;
+          }
+          name = name.charAt(0).toUpperCase() + name.slice(1);
+          const isFil = /(filament|pla|petg|abs|tpu)/i.test(name);
+
+          return {
+            name,
+            category: isFil ? 'filament' : 'inne',
+            weightCurrent: weight,
+            weightMax: 1000,
+            quantity: qty,
+            unit: isFil ? 'szpule' : 'szt.',
+            tags: generateAutoTags(name)
+          };
+        });
+
+        state.orders.unshift({
+          id: uid('ord'),
+          title: `Zamówienie (${parsedOrderItems.map(i => i.name).join(', ')})`,
+          status: 'W drodze',
+          eta: 'Wkrótce',
+          items: parsedOrderItems
+        });
+
+        saveState();
+        switchTab('orders');
+        const sigs = parsedOrderItems.map(i => normalizePolishProductSignature(i.name));
+        let existingMatch = null;
+        state.shelves.forEach(s => s.boxes.forEach(b => b.items.forEach(it => {
+          if (sigs.includes(normalizePolishProductSignature(it.name))) existingMatch = it;
+        })));
+        if (existingMatch) {
+          showAiReply(`Dodano do zakładki <strong>W drodze</strong>. Wykryto, że w magazynie masz już <strong>„${escapeHtml(existingMatch.name)}”</strong> — po odebraniu paczki będziesz mógł jednym kliknięciem połączyć te szpule!`);
+        } else {
+          showAiReply(`Dodano zamówienie (<strong>${parsedOrderItems.map(i => escapeHtml(i.name)).join(', ')}</strong>) do zakładki <strong>W drodze</strong>.`);
+        }
+        showToast('Dodano do paczek w drodze');
+        return;
+      }
+
+      // D. DODANIE / WRZUCENIE DO KONKRETNEGO POJEMNIKA, KOSZYKA, SZUFLADY LUB REGAŁU
+      // Obsługuje oba szyki zdania:
+      // 1) "wrzuć do zielonego koszyka 100 metalowych breloczków"
+      // 2) "wrzuć 100 metalowych breloczków do zielonego koszyka"
+      const addVerbRegex = /^(?:dodaj|dorzuć|dorzuc|dorzuciłem|dorzucilem|włóż|wloz|włożyłem|wlozylem|wrzuć|wrzuc|wrzuciłem|wrzucilem|schowaj)\s+(.+)$/i;
+      const verbMatch = text.match(addVerbRegex);
+
+      if (verbMatch) {
+        const rest = verbMatch[1].trim();
+        let itemStr = '';
+        let locStr = '';
+
+        // Wariant 1: zaczyna się od "do / na [lokalizacja] [ilość] [przedmiot]"
+        const locFirstMatch = rest.match(/^(?:do|na|w)\s+(.+?)\s+(\d+\s*(?:kg|kilo|g|gram|szt\.?|sztuk[ai]?|par[ay]?|szpul[ei]?)?\s+.+)$/i);
+        if (locFirstMatch) {
+          locStr = locFirstMatch[1].trim();
+          itemStr = locFirstMatch[2].trim();
+        } else {
+          // Wariant 2: "[przedmiot] do / na [lokalizacja]" (ostatnie wystąpienie "do/na")
+          const itemFirstMatch = rest.match(/^(.+)\s+(?:do|na)\s+(.+)$/i);
+          if (itemFirstMatch) {
+            itemStr = itemFirstMatch[1].trim();
+            locStr = itemFirstMatch[2].trim();
+          }
+        }
+
+        if (itemStr && locStr) {
+          const parsedItem = parseQuantityAndItem(itemStr);
+          const resolved = resolveTargetLocation(locStr);
+
+          if (!resolved || !resolved.box) {
+            const niceLoc = locStr.charAt(0).toUpperCase() + locStr.slice(1);
+            pendingProposal = {
+              shelfName: resolved?.shelf ? resolved.shelf.name : niceLoc,
+              existingShelfId: resolved?.shelf ? resolved.shelf.id : null,
+              boxName: resolved?.shelf ? niceLoc : 'Pojemnik / Szuflada 1',
+              item: parsedItem
+            };
+            showAiReply(
+              `Nie znalazłem pojemnika <strong>„${escapeHtml(niceLoc)}”</strong>. Utworzyć tę lokalizację i dodać tam <strong>${escapeHtml(parsedItem.name)}</strong> (${parsedItem.category === 'filament' ? parsedItem.weightCurrent + ' g' : parsedItem.quantity + ' ' + parsedItem.unit})?`,
+              `<button onclick="confirmAiNewShelfProposal()" class="h-8 px-3.5 rounded-full bg-[#0b57d0] text-white text-xs font-semibold">✅ Utwórz i dodaj</button>`
+            );
+            return;
+          }
+
+          const { shelf: targetShelf, box: targetBox } = resolved;
+          const newSig = normalizePolishProductSignature(parsedItem.name);
+          const duplicateInBox = targetBox.items.find(it => normalizePolishProductSignature(it.name) === newSig);
+
+          const createdItem = {
+            id: uid('it'),
+            ...parsedItem,
+            note: '',
+            photo: '',
+            updatedAt: Date.now()
+          };
+          targetBox.items.push(createdItem);
+          saveState();
+          openBoxFolder(targetShelf.id, targetBox.id);
+
+          const amountLabel = createdItem.category === 'filament'
+            ? `${createdItem.weightCurrent} g`
+            : `${createdItem.quantity} ${createdItem.unit}`;
+
+          if (duplicateInBox) {
+            showAiReply(
+              `Wrzucono <strong>${escapeHtml(createdItem.name)}</strong> (${amountLabel}) do <strong>${escapeHtml(targetShelf.name)} › ${escapeHtml(targetBox.name)}</strong>. Wykryto podobny wpis: <strong>„${escapeHtml(duplicateInBox.name)}”</strong> — połączyć w jedno?`,
+              `<button onclick="mergeTwoItems('${targetShelf.id}', '${targetBox.id}', '${duplicateInBox.id}', '${targetShelf.id}', '${targetBox.id}', '${createdItem.id}'); dismissAiReply();" class="h-8 px-3 rounded-full bg-[#0b57d0] text-white text-xs font-semibold">🔗 Połącz w jedno</button>`
+            );
+          } else {
+            showAiReply(`Wrzucono <strong>${escapeHtml(createdItem.name)}</strong> (${amountLabel}) do <strong>${escapeHtml(targetShelf.name)} › ${escapeHtml(targetBox.name)}</strong>.`);
+          }
+          showToast(`Dodano do: ${targetBox.name}`);
+          return;
+        }
+      }
+
+      // E. OGÓLNE WYSZUKIWANIE
+      const cleanSearch = lower.replace(/^(gdzie|mam|jest|są|znajdź|szukam)\s*/gi, '').replace(/\?/g, '').trim();
+      if (cleanSearch) {
+        document.getElementById('globalSearchInput').value = cleanSearch;
+        switchTab('drive');
+        showAiReply(`Pokazuję wyniki dla: <strong>${escapeHtml(cleanSearch)}</strong>.`);
+      }
+    }
+
+    function confirmAiNewShelfProposal() {
+      if (!pendingProposal) return;
+      const p = pendingProposal;
+
+      if (p.existingShelfId) {
+        const shelf = state.shelves.find(s => s.id === p.existingShelfId);
+        if (shelf) {
+          const newBox = {
+            id: uid('box'),
+            nfcId: `box:${Date.now() % 89 + 10}`,
+            name: p.boxName,
+            appearance: 'Utworzone przez Asystenta AI',
+            photo: '',
+            updatedAt: Date.now(),
+            items: [{ id: uid('it'), ...p.item, note: '', photo: '', updatedAt: Date.now() }]
+          };
+          shelf.boxes.push(newBox);
+          pendingProposal = null;
+          saveState();
+          openBoxFolder(shelf.id, newBox.id);
+          dismissAiReply();
+          showToast(`Utworzono: ${newBox.name}`);
+          return;
+        }
+      }
+
+      const newShelf = {
+        id: uid('shelf'),
+        nfcId: `shelf:0${state.shelves.length + 1}`,
+        name: p.shelfName,
+        location: 'Utworzone przez Asystenta AI',
+        svgPreset: 'white_tall_shelf',
+        photo: '',
+        updatedAt: Date.now(),
+        boxes: [{
+          id: uid('box'),
+          nfcId: `box:${Date.now() % 89 + 10}`,
+          name: p.boxName,
+          appearance: '',
+          photo: '',
+          updatedAt: Date.now(),
+          items: [{ id: uid('it'), ...p.item, note: '', photo: '', updatedAt: Date.now() }]
+        }]
+      };
+      state.shelves.push(newShelf);
+      pendingProposal = null;
+      saveState();
+      openBoxFolder(newShelf.id, newShelf.boxes[0].id);
+      dismissAiReply();
+      showToast(`Utworzono: ${newShelf.name}`);
+    }
+
+    // Opcjonalne prawdziwe Gemini API (klucz z Google AI Studio)
+    async function processWithGeminiApi(promptText, apiKey) {
+      const system = `Jesteś asystentem magazynu "Mój Magazyn AI".
+Zwróć wyłącznie czysty JSON:
+{
+  "action": "deduct" | "search" | "vault" | "answer",
+  "reply": "Odpowiedź po polsku",
+  "shelfId": "...",
+  "boxId": "...",
+  "itemId": "...",
+  "grams": 100,
+  "searchQuery": "..."
+}`;
+      const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: `${system}\n\nBAZA:\n${JSON.stringify(state)}\n\nPYTANIE: "${promptText}"` }] }],
+          generationConfig: { responseMimeType: "application/json" }
+        })
+      });
+      if (!res.ok) throw new Error('API error');
+      const json = await res.json();
+      const parsed = JSON.parse(json?.candidates?.[0]?.content?.parts?.[0]?.text || '{}');
+
+      if (parsed.action === 'deduct' && parsed.itemId) {
+        const it = findItemByIds(parsed.shelfId, parsed.boxId, parsed.itemId);
+        if (it && it.category === 'filament' && parsed.grams) {
+          it.weightCurrent = Math.max(0, (it.weightCurrent || 0) - parsed.grams);
+          it.updatedAt = Date.now();
+          saveState();
+          openBoxFolder(parsed.shelfId, parsed.boxId);
+        }
+      } else if (parsed.searchQuery) {
+        document.getElementById('globalSearchInput').value = parsed.searchQuery;
+        switchTab('drive');
+      }
+      showAiReply(escapeHtml(parsed.reply || 'Gotowe.'));
+    }
+
+    // =========================================================================
+    // 7. ZAMÓWIENIA W DRODZE (Z AUTOMATYCZNYM ŁĄCZENIEM PO ODBIORZE)
+    // =========================================================================
+    function renderOrdersView() {
+      const container = document.getElementById('ordersContainer');
+      if (state.orders.length === 0) {
+        container.innerHTML = `
+          <div class="drive-card rounded-3xl p-8 text-center space-y-2">
+            <div class="text-4xl">📦</div>
+            <p class="font-semibold text-sm">Brak paczek w drodze</p>
+            <p class="text-xs text-[#5f6368] dark:text-[#9aa0a6]">Powiedz AI: „Zamówiłem 1 kg PLA basic biały”, aby śledzić dostawę.</p>
+          </div>`;
+        return;
+      }
+
+      container.innerHTML = state.orders.map(ord => `
+        <div class="drive-card rounded-2xl p-3.5 space-y-3">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <span class="inline-block text-[10px] font-semibold px-2.5 py-0.5 rounded-full bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300 mb-1">
+                🚚 ${escapeHtml(ord.status)} • ${escapeHtml(ord.eta)}
+              </span>
+              <h3 class="text-sm font-bold">${escapeHtml(ord.title)}</h3>
+            </div>
+            <button onclick="removeOrder('${ord.id}')" class="text-xs text-rose-600 dark:text-rose-400 px-2 py-1">Usuń</button>
+          </div>
+
+          <div class="rounded-xl bg-[#f8fafd] dark:bg-[#131314] border border-[#e0e3eb] dark:border-[#282a2c] p-2.5 space-y-1.5">
+            ${ord.items.map(it => `
+              <div class="flex items-center justify-between text-xs">
+                <span class="font-medium">${escapeHtml(it.name)}</span>
+                <span class="font-mono font-semibold text-[#0b57d0] dark:text-[#a8c7fa]">${it.quantity} ${escapeHtml(it.unit || 'szt.')}</span>
+              </div>
+            `).join('')}
+          </div>
+
+          <button onclick="openReceiveOrderModal('${ord.id}')" class="w-full h-10 rounded-full bg-[#0b57d0] dark:bg-[#a8c7fa] text-white dark:text-[#041e49] text-xs font-semibold">
+            📥 Odbierz i połącz z magazynem
+          </button>
+        </div>
+      `).join('');
+    }
+
+    function removeOrder(orderId) {
+      state.orders = state.orders.filter(o => o.id !== orderId);
+      saveState();
+      renderOrdersView();
+      showToast('Usunięto paczkę.');
+    }
+
+    function openReceiveOrderModal(orderId) {
+      const order = state.orders.find(o => o.id === orderId);
+      if (!order) return;
+
+      // Sprawdź czy w magazynie jest już szpula o tej samej znormalizowanej nazwie
+      const firstItem = order.items[0];
+      const sig = normalizePolishProductSignature(firstItem.name);
+      let matchingExisting = null;
+      state.shelves.forEach(s => s.boxes.forEach(b => b.items.forEach(it => {
+        if (normalizePolishProductSignature(it.name) === sig) matchingExisting = { shelf: s, box: b, item: it };
+      })));
+
+      const locations = [];
+      state.shelves.forEach(s => s.boxes.forEach(b => locations.push({ shelfId: s.id, boxId: b.id, label: `${s.name} › ${b.name}` })));
+
+      openModal(`
+        <h3 class="text-base font-bold">📥 Odbiór paczki</h3>
+        ${matchingExisting ? `
+          <div class="rounded-2xl bg-[#d3e3fd]/60 dark:bg-[#004a77]/60 p-3 text-xs space-y-2">
+            <p>✨ <strong>Inteligentne łączenie AI:</strong> Masz już w magazynie <strong>„${escapeHtml(matchingExisting.item.name)}”</strong> (${escapeHtml(matchingExisting.shelf.name)} › ${escapeHtml(matchingExisting.box.name)}).</p>
+            <button onclick="receiveAndMergeOrder('${order.id}', '${matchingExisting.shelf.id}', '${matchingExisting.box.id}', '${matchingExisting.item.id}')" class="w-full h-10 rounded-full bg-[#0b57d0] dark:bg-[#a8c7fa] text-white dark:text-[#041e49] font-semibold">
+              🔗 Połącz z „${escapeHtml(matchingExisting.item.name)}” (+${(firstItem.weightCurrent || 1000) * (firstItem.quantity || 1)}g)
+            </button>
+          </div>
+        ` : ''}
+        <form onsubmit="submitReceiveOrderAsNew(event, '${order.id}')" class="space-y-3">
+          <div>
+            <label class="text-xs font-medium block mb-1">Lub odłóż jako osobną pozycję do:</label>
+            <select id="receiveDestSelect" class="w-full h-11 rounded-xl bg-[#f0f4f9] dark:bg-[#282a2c] px-3 text-xs">
+              ${locations.map(l => `<option value="${l.shelfId}::${l.boxId}">${escapeHtml(l.label)}</option>`).join('')}
+            </select>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" onclick="closeModal()" class="h-10 rounded-full bg-[#f0f4f9] dark:bg-[#282a2c] text-xs font-semibold">Anuluj</button>
+            <button type="submit" class="h-10 rounded-full bg-emerald-600 text-white text-xs font-semibold">Dodaj osobno</button>
+          </div>
+        </form>
+      `);
+    }
+
+    function receiveAndMergeOrder(orderId, shelfId, boxId, existingItemId) {
+      const order = state.orders.find(o => o.id === orderId);
+      const existing = findItemByIds(shelfId, boxId, existingItemId);
+      if (!order || !existing) return;
+
+      order.items.forEach(it => {
+        if (existing.category === 'filament') {
+          const addedGrams = (it.weightCurrent || 1000) * (it.quantity || 1);
+          existing.weightCurrent = (existing.weightCurrent || 0) + addedGrams;
+          existing.weightMax = Math.max(existing.weightMax || 1000, existing.weightCurrent);
+        } else {
+          existing.quantity = (existing.quantity || 1) + (it.quantity || 1);
+        }
+      });
+      existing.updatedAt = Date.now();
+      state.orders = state.orders.filter(o => o.id !== orderId);
+      saveState();
+      closeModal();
+      openBoxFolder(shelfId, boxId);
+      showToast(`Połączono z „${existing.name}” (${existing.weightCurrent} g)!`);
+    }
+
+    function submitReceiveOrderAsNew(e, orderId) {
+      e.preventDefault();
+      const [shelfId, boxId] = document.getElementById('receiveDestSelect').value.split('::');
+      const shelf = state.shelves.find(s => s.id === shelfId);
+      const box = shelf?.boxes.find(b => b.id === boxId);
+      const order = state.orders.find(o => o.id === orderId);
+      if (!box || !order) return;
+
+      order.items.forEach(it => {
+        box.items.push({
+          id: uid('it'),
+          name: it.name,
+          category: it.category || 'inne',
+          weightCurrent: it.category === 'filament' ? (it.weightCurrent || 1000) * (it.quantity || 1) : undefined,
+          weightMax: it.category === 'filament' ? Math.max(1000, (it.weightCurrent || 1000) * (it.quantity || 1)) : undefined,
+          quantity: it.category === 'filament' ? 1 : (it.quantity || 1),
+          unit: it.category === 'filament' ? 'szpula' : (it.unit || 'szt.'),
+          note: 'Z zamówienia',
+          tags: it.tags || generateAutoTags(it.name),
+          photo: '',
+          updatedAt: Date.now()
+        });
+      });
+
+      state.orders = state.orders.filter(o => o.id !== orderId);
+      saveState();
+      closeModal();
+      openBoxFolder(shelfId, boxId);
+      showToast(`Rozpakowano do: ${box.name}`);
+    }
+
+    // =========================================================================
+    // 8. KODY I HASŁA (SZKOŁA, KOMPUTERY, KŁÓDKI, PIN-Y)
+    // =========================================================================
+    function renderVaultView() {
+      const container = document.getElementById('vaultContainer');
+      if (state.vault.length === 0) {
+        container.innerHTML = `<div class="drive-card rounded-3xl p-8 text-center text-xs text-[#5f6368]">Brak zapisanych haseł i kodów.</div>`;
+        return;
+      }
+
+      container.innerHTML = state.vault.map(v => {
+        const shown = revealedSecrets.has(v.id);
+        const isPass = v.type === 'password';
+        return `
+          <div class="drive-card rounded-2xl p-3.5 space-y-2.5">
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5 mb-1">
+                  <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full ${isPass ? 'bg-indigo-100 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300' : 'bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300'}">
+                    ${isPass ? '🔑 Hasło' : '🔢 Kod / PIN'}
+                  </span>
+                  ${v.login ? `<span class="text-[11px] text-[#5f6368] dark:text-[#9aa0a6] truncate">${escapeHtml(v.login)}</span>` : ''}
+                </div>
+                <h3 class="text-sm font-bold">${escapeHtml(v.title)}</h3>
+                ${v.note ? `<p class="text-xs text-[#5f6368] dark:text-[#9aa0a6] mt-0.5">${escapeHtml(v.note)}</p>` : ''}
+              </div>
+              <div class="flex items-center gap-1 shrink-0">
+                <button onclick="openEditVaultModal('${v.id}')" class="h-8 px-2.5 rounded-full bg-[#f0f4f9] dark:bg-[#282a2c] text-xs">Edytuj</button>
+                <button onclick="confirmDeleteToTrash('vault', '${v.id}')" class="h-8 px-2.5 rounded-full bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-300 text-xs">Usuń</button>
+              </div>
+            </div>
+
+            <div class="flex items-center justify-between rounded-xl bg-[#f8fafd] dark:bg-[#131314] border border-[#e0e3eb] dark:border-[#282a2c] px-3 py-2">
+              <span class="font-mono text-sm font-bold tracking-wider ${shown ? 'text-[#0b57d0] dark:text-[#a8c7fa]' : 'text-[#5f6368]'}">
+                ${shown ? escapeHtml(v.secret) : '••••••••'}
+              </span>
+              <div class="flex items-center gap-1.5">
+                <button onclick="toggleSecret('${v.id}')" class="h-8 px-3 rounded-full bg-white dark:bg-[#282a2c] border border-[#e0e3eb] dark:border-[#333537] text-xs font-medium">
+                  ${shown ? 'Ukryj' : 'Pokaż'}
+                </button>
+                <button onclick="copyString('${escapeHtml(v.secret)}', 'Skopiowano hasło/kod!')" class="h-8 px-3 rounded-full bg-[#d3e3fd] dark:bg-[#004a77] text-[#041e49] dark:text-[#c2e7ff] text-xs font-semibold">
+                  Kopiuj
+                </button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function toggleSecret(id) {
+      if (revealedSecrets.has(id)) revealedSecrets.delete(id);
+      else revealedSecrets.add(id);
+      renderVaultView();
+    }
+
+    // =========================================================================
+    // 9. BEZPIECZNE USUWANIE Z POTWIERDZENIEM + KOSZ Z PRZYWRACANIEM
+    // =========================================================================
+    function confirmDeleteToTrash(kind, id1, id2 = '', id3 = '') {
+      let label = 'wybrany element';
+      if (kind === 'shelf') label = `regał „${state.shelves.find(s => s.id === id1)?.name || ''}”`;
+      else if (kind === 'box') label = `szufladę/pudełko „${state.shelves.find(s => s.id === id1)?.boxes.find(b => b.id === id2)?.name || ''}”`;
+      else if (kind === 'item') label = `przedmiot „${findItemByIds(id1, id2, id3)?.name || ''}”`;
+      else if (kind === 'vault') label = `wpis „${state.vault.find(v => v.id === id1)?.title || ''}”`;
+
+      openModal(`
+        <div class="space-y-3">
+          <h3 class="text-base font-bold text-rose-600 dark:text-rose-400">🗑️ Przenieść do Kosza?</h3>
+          <p class="text-sm leading-relaxed">Czy na pewno chcesz usunąć <strong>${escapeHtml(label)}</strong>? Trafi do zakładki <strong>Kosz</strong>, skąd możesz go przywrócić.</p>
+          <div class="grid grid-cols-2 gap-2 pt-2">
+            <button onclick="closeModal()" class="h-11 rounded-full bg-[#f0f4f9] dark:bg-[#282a2c] text-xs font-semibold">Anuluj</button>
+            <button onclick="executeDeleteToTrash('${kind}', '${id1}', '${id2}', '${id3}')" class="h-11 rounded-full bg-rose-600 text-white text-xs font-semibold">Przenieś do Kosza</button>
+          </div>
+        </div>
+      `);
+    }
+
+    function executeDeleteToTrash(kind, id1, id2, id3) {
+      closeModal();
+      const deletedAt = Date.now();
+
+      if (kind === 'shelf') {
+        const idx = state.shelves.findIndex(s => s.id === id1);
+        if (idx !== -1) {
+          const [rem] = state.shelves.splice(idx, 1);
+          state.trash.unshift({ trashId: uid('tr'), kind: 'shelf', title: rem.name, subtitle: `${rem.boxes.length} miejsc`, deletedAt, data: rem });
+          if (currentShelfId === id1) { currentShelfId = null; currentBoxId = null; }
+        }
+      } else if (kind === 'box') {
+        const s = state.shelves.find(x => x.id === id1);
+        const idx = s?.boxes.findIndex(b => b.id === id2) ?? -1;
+        if (s && idx !== -1) {
+          const [rem] = s.boxes.splice(idx, 1);
+          state.trash.unshift({ trashId: uid('tr'), kind: 'box', title: rem.name, subtitle: s.name, deletedAt, parentShelfId: s.id, data: rem });
+          if (currentBoxId === id2) currentBoxId = null;
+        }
+      } else if (kind === 'item') {
+        const s = state.shelves.find(x => x.id === id1);
+        const b = s?.boxes.find(x => x.id === id2);
+        const idx = b?.items.findIndex(i => i.id === id3) ?? -1;
+        if (s && b && idx !== -1) {
+          const [rem] = b.items.splice(idx, 1);
+          state.trash.unshift({ trashId: uid('tr'), kind: 'item', title: rem.name, subtitle: `${s.name} › ${b.name}`, deletedAt, parentShelfId: s.id, parentBoxId: b.id, data: rem });
+        }
+      } else if (kind === 'vault') {
+        const idx = state.vault.findIndex(v => v.id === id1);
+        if (idx !== -1) {
+          const [rem] = state.vault.splice(idx, 1);
+          state.trash.unshift({ trashId: uid('tr'), kind: 'vault', title: rem.title, subtitle: 'Hasło / kod', deletedAt, data: rem });
+        }
+      }
+
+      saveState();
+      renderActiveTab();
+      showToast('Przeniesiono do Kosza.', 'warn');
+    }
+
+    function renderTrashView() {
+      const container = document.getElementById('trashContainer');
+      document.getElementById('emptyTrashButton').style.display = state.trash.length ? 'inline-flex' : 'none';
+
+      if (state.trash.length === 0) {
+        container.innerHTML = `<div class="drive-card rounded-3xl p-8 text-center text-xs text-[#5f6368]">Kosz jest pusty.</div>`;
+        return;
+      }
+
+      container.innerHTML = state.trash.map(t => `
+        <div class="drive-card rounded-2xl p-3.5 flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <h4 class="text-sm font-bold truncate">${escapeHtml(t.title)}</h4>
+            <p class="text-xs text-[#5f6368] dark:text-[#9aa0a6] truncate">${escapeHtml(t.subtitle || '')}</p>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button onclick="restoreTrashItem('${t.trashId}')" class="h-9 px-3 rounded-full bg-[#d3e3fd] dark:bg-[#004a77] text-[#041e49] dark:text-[#c2e7ff] text-xs font-semibold">Przywróć</button>
+            <button onclick="deleteTrashItemForever('${t.trashId}')" class="h-9 px-2.5 rounded-full bg-rose-50 dark:bg-rose-950 text-rose-600 dark:text-rose-300 text-xs">✕</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function restoreTrashItem(trashId) {
+      const idx = state.trash.findIndex(t => t.trashId === trashId);
+      if (idx === -1) return;
+      const [t] = state.trash.splice(idx, 1);
+
+      if (t.kind === 'shelf') state.shelves.push(t.data);
+      else if (t.kind === 'box') {
+        const s = state.shelves.find(x => x.id === t.parentShelfId) || state.shelves[0];
+        if (s) s.boxes.push(t.data);
+      } else if (t.kind === 'item') {
+        const s = state.shelves.find(x => x.id === t.parentShelfId) || state.shelves[0];
+        const b = s?.boxes.find(x => x.id === t.parentBoxId) || s?.boxes[0];
+        if (b) b.items.push(t.data);
+      } else if (t.kind === 'vault') {
+        state.vault.unshift(t.data);
+      }
+
+      saveState();
+      renderTrashView();
+      showToast(`Przywrócono „${t.title}”!`);
+    }
+
+    function deleteTrashItemForever(trashId) {
+      state.trash = state.trash.filter(t => t.trashId !== trashId);
+      saveState();
+      renderTrashView();
+      showToast('Usunięto trwale.');
+    }
+
+    function confirmEmptyTrash() {
+      openModal(`
+        <div class="space-y-3">
+          <h3 class="text-base font-bold">Opróżnić Kosz?</h3>
+          <p class="text-xs text-[#5f6368]">Wszystkie elementy (${state.trash.length}) znikną trwale.</p>
+          <div class="grid grid-cols-2 gap-2">
+            <button onclick="closeModal()" class="h-10 rounded-full bg-[#f0f4f9] dark:bg-[#282a2c] text-xs font-semibold">Anuluj</button>
+            <button onclick="state.trash=[]; saveState(); closeModal(); renderTrashView();" class="h-10 rounded-full bg-rose-600 text-white text-xs font-semibold">Opróżnij</button>
+          </div>
+        </div>
+      `);
+    }
+
+    // =========================================================================
+    // 10. MODALE EDYCJI (Z KALKULATOREM GRAMATURY I GENERATOREM WIZUALIZACJI AI)
+    // =========================================================================
+    function openEditItemModal(shelfId, boxId, itemId) {
+      const item = findItemByIds(shelfId, boxId, itemId);
+      if (!item) return;
+
+      const isFil = item.category === 'filament';
+      const baseVal = isFil ? (item.weightCurrent ?? 1000) : (item.quantity ?? 1);
+      const previewImg = item.photo || generateItemVisualizationSvg(item.name, item.category);
+
+      openModal(`
+        <div class="flex items-center justify-between">
+          <h3 class="text-base font-bold">✏️ Edytuj przedmiot</h3>
+          <button onclick="closeModal()" class="text-[#5f6368] p-1">✕</button>
+        </div>
+
+        <!-- Podgląd wizualizacji AI lub zdjęcia -->
+        <div class="flex items-center gap-3 p-3 rounded-2xl bg-[#f8fafd] dark:bg-[#131314] border border-[#e0e3eb] dark:border-[#282a2c]">
+          <img id="editItemVisualPreview" src="${previewImg}" class="w-16 h-16 rounded-2xl object-cover border border-[#e0e3eb] dark:border-[#333537] shrink-0" />
+          <div class="space-y-1.5 flex-1">
+            <button type="button" onclick="refreshAiItemVisual()" class="w-full h-9 px-3 rounded-full bg-[#d3e3fd] dark:bg-[#004a77] text-[#041e49] dark:text-[#c2e7ff] text-xs font-semibold">
+              ✨ Generuj wizualizację AI z nazwy
+            </button>
+            <label class="w-full h-8 px-3 rounded-full bg-white dark:bg-[#282a2c] border border-[#e0e3eb] dark:border-[#333537] text-[11px] font-medium flex items-center justify-center cursor-pointer">
+              📷 Lub wgraj własne zdjęcie
+              <input id="editItemPhotoFile" type="file" accept="image/*" onchange="previewUploadedItemPhoto(event)" class="hidden" />
+            </label>
+          </div>
+        </div>
+
+        <form onsubmit="submitEditItemForm(event, '${shelfId}', '${boxId}', '${itemId}')" class="space-y-3">
+          <div>
+            <label class="text-xs font-medium block mb-1">Nazwa przedmiotu:</label>
+            <input id="editItemNameInp" type="text" value="${escapeHtml(item.name)}" oninput="refreshAiItemVisualIfNoPhoto()" class="w-full h-11 rounded-xl bg-[#f0f4f9] dark:bg-[#282a2c] px-3 text-sm" required />
+          </div>
+
+          <div>
+            <label class="text-xs font-medium block mb-1">Kategoria:</label>
+            <select id="editItemCatInp" onchange="updateCalcPreview(); refreshAiItemVisualIfNoPhoto();" class="w-full h-11 rounded-xl bg-[#f0f4f9] dark:bg-[#282a2c] px-3 text-sm">
+              ${Object.entries(CATEGORIES).map(([k, v]) => `<option value="${k}" ${item.category === k ? 'selected' : ''}>${v.icon} ${v.label}</option>`).join('')}
+            </select>
+          </div>
+
+          <!-- Kalkulator zmiany wagi / ilości (-60 / +250) -->
+          <div class="rounded-2xl bg-[#f8fafd] dark:bg-[#131314] border border-[#e0e3eb] dark:border-[#282a2c] p-3 space-y-2">
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="text-[11px] text-[#5f6368] block mb-1">Aktualny stan:</label>
+                <input id="editBaseInput" type="number" min="0" value="${baseVal}" oninput="updateCalcPreview()" class="w-full h-10 rounded-xl bg-white dark:bg-[#282a2c] border border-[#e0e3eb] dark:border-[#333537] px-3 text-sm font-mono" />
+              </div>
+              <div>
+                <label class="text-[11px] text-[#0b57d0] dark:text-[#a8c7fa] font-semibold block mb-1">Zmiana (+/-):</label>
+                <input id="editDeltaInput" type="text" placeholder="np. -60 lub +250" oninput="updateCalcPreview()" class="w-full h-10 rounded-xl bg-white dark:bg-[#282a2c] border border-[#0b57d0]/50 px-3 text-sm font-mono" />
+              </div>
+            </div>
+            <div class="flex gap-1.5 flex-wrap">
+              <button type="button" onclick="nudgeDelta(-50)" class="h-7 px-2.5 rounded-full bg-white dark:bg-[#282a2c] border border-[#e0e3eb] dark:border-[#333537] text-xs font-mono">-50</button>
+              <button type="button" onclick="nudgeDelta(-100)" class="h-7 px-2.5 rounded-full bg-white dark:bg-[#282a2c] border border-[#e0e3eb] dark:border-[#333537] text-xs font-mono">-100</button>
+              <button type="button" onclick="nudgeDelta(-250)" class="h-7 px-2.5 rounded-full bg-white dark:bg-[#282a2c] border border-[#e0e3eb] dark:border-[#333537] text-xs font-mono">-250</button>
+              <button type="button" onclick="nudgeDelta(1000)" class="h-7 px-2.5 rounded-full bg-white dark:bg-[#282a2c] border border-[#e0e3eb] dark:border-[#333537] text-xs font-mono">+1000</button>
+            </div>
+            <div id="calcResultLabel" class="text-xs font-mono text-[#0b57d0] dark:text-[#a8c7fa] font-semibold">
+              Wynik: ${baseVal} ${isFil ? 'g' : 'szt.'}
+            </div>
+          </div>
+
+          <div>
+            <label class="text-xs font-medium block mb-1">Hashtagi:</label>
+            <input id="editItemTagsInp" type="text" value="${escapeHtml((item.tags || []).join(' '))}" class="w-full h-10 rounded-xl bg-[#f0f4f9] dark:bg-[#282a2c] px-3 text-xs font-mono" />
+          </div>
+
+          <div>
+            <label class="text-xs font-medium block mb-1">Notatka:</label>
+            <input id="editItemNoteInp" type="text" value="${escapeHtml(item.note || '')}" class="w-full h-10 rounded-xl bg-[#f0f4f9] dark:bg-[#282a2c] px-3 text-sm" />
+          </div>
+
+          <div class="grid grid-cols-2 gap-2 pt-1">
+            <button type="button" onclick="closeModal()" class="h-11 rounded-full bg-[#f0f4f9] dark:bg-[#282a2c] text-xs font-semibold">Anuluj</button>
+            <button type="submit" class="h-11 rounded-full bg-[#0b57d0] dark:bg-[#a8c7fa] text-white dark:text-[#041e49] text-xs font-semibold">Zapisz zmiany</button>
+          </div>
+        </form>
+      `);
+      window._tempEditedPhoto = item.photo || '';
+    }
+
+    function refreshAiItemVisual() {
+      const name = document.getElementById('editItemNameInp').value;
+      const cat = document.getElementById('editItemCatInp').value;
+      window._tempEditedPhoto = '';
+      document.getElementById('editItemVisualPreview').src = generateItemVisualizationSvg(name, cat);
+      showToast('Wygenerowano wizualizację AI dla: ' + name, 'info');
+    }
+
+    function refreshAiItemVisualIfNoPhoto() {
+      if (!window._tempEditedPhoto) {
+        const name = document.getElementById('editItemNameInp').value;
+        const cat = document.getElementById('editItemCatInp').value;
+        document.getElementById('editItemVisualPreview').src = generateItemVisualizationSvg(name, cat);
+      }
+    }
+
+    async function previewUploadedItemPhoto(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const b64 = await compressImageFile(file);
+      window._tempEditedPhoto = b64;
+      document.getElementById('editItemVisualPreview').src = b64;
+    }
+
+    function nudgeDelta(val) {
+      const inp = document.getElementById('editDeltaInput');
+      const cur = parseInt((inp.value || '0').replace(/\s+/g, ''), 10) || 0;
+      const next = cur + val;
+      inp.value = next > 0 ? `+${next}` : `${next}`;
+      updateCalcPreview();
+    }
+
+    function updateCalcPreview() {
+      const cat = document.getElementById('editItemCatInp').value;
+      const base = parseInt(document.getElementById('editBaseInput').value, 10) || 0;
+      const delta = parseInt((document.getElementById('editDeltaInput').value || '0').replace(/\s+/g, ''), 10) || 0;
+      const res = Math.max(0, base + delta);
+      const unit = cat === 'filament' ? 'g' : 'szt.';
+      document.getElementById('calcResultLabel').textContent = delta === 0
+        ? `Wynik: ${res} ${unit}`
+        : `${base} ${unit} ${delta > 0 ? '+' : '-'} ${Math.abs(delta)} ${unit} = ${res} ${unit}`;
+    }
+
+    function submitEditItemForm(e, shelfId, boxId, itemId) {
+      e.preventDefault();
+      const item = findItemByIds(shelfId, boxId, itemId);
+      if (!item) return;
+
+      const name = document.getElementById('editItemNameInp').value.trim();
+      const cat = document.getElementById('editItemCatInp').value;
+      const base = parseInt(document.getElementById('editBaseInput').value, 10) || 0;
+      const delta = parseInt((document.getElementById('editDeltaInput').value || '0').replace(/\s+/g, ''), 10) || 0;
+      const finalVal = Math.max(0, base + delta);
+
+      const rawTags = document.getElementById('editItemTagsInp').value.trim();
+      item.name = name;
+      item.category = cat;
+      item.tags = rawTags ? rawTags.split(/\s+/).map(t => t.startsWith('#') ? t : `#${t}`) : generateAutoTags(name);
+      item.note = document.getElementById('editItemNoteInp').value.trim();
+      item.photo = window._tempEditedPhoto || '';
+      item.updatedAt = Date.now();
+
+      if (cat === 'filament') {
+        item.weightCurrent = finalVal;
+        item.weightMax = Math.max(item.weightMax || 1000, finalVal);
+        item.quantity = 1;
+        item.unit = 'szpula';
+      } else {
+        item.quantity = Math.max(1, finalVal);
+        item.unit = 'szt.';
+        delete item.weightCurrent;
+      }
+
+      saveState();
+      closeModal();
+      renderDriveView();
+      showToast(`Zapisano: ${item.name}`);
+    }
+
+    // FAB ("+ Nowy" zależny od miejsca w drzewie Google Drive)
+    function handleFabClick() {
+      if (activeTab === 'orders') { openNewOrderModal(); return; }
+      if (activeTab === 'vault') { openNewVaultModal(); return; }
+      if (activeTab === 'trash') { switchTab('drive'); return; }
+
+      if (currentShelfId && currentBoxId) openAddItemModal(currentShelfId, currentBoxId);
+      else if (currentShelfId) openAddBoxModal(currentShelfId);
+      else openAddShelfModal();
+    }
+
+    function openAddShelfModal() {
+      const num = state.shelves.length + 1;
+      openModal(`
+        <h3 class="text-base font-bold">+ Nowy regał / mebel</h3>
+        <form onsubmit="submitNewShelf(event)" class="space-y-3">
+          <input id="newShelfName" type="text" value="Regał ${num}" class="w-full h-11 rounded-xl bg-[#f0f4f9] dark:bg-[#282a2c] px-3 text-sm" required />
+          <input id="newShelfLoc" type="text" placeholder="Opis lokalizacji w pokoju..." class="w-full h-11 rounded-xl bg-[#f0f4f9] dark:bg-[#282a2c] px-3 text-sm" />
+          <input id="newShelfNfc" type="text" value="shelf:0${num}" class="w-full h-10 rounded-xl bg-[#f0f4f9] dark:bg-[#282a2c] px-3 text-xs font-mono" />
+          <div>
+            <label class="text-xs block mb-1">Zdjęcie mebla (opcjonalnie):</label>
+            <input id="newShelfPhoto" type="file" accept="image/*" class="text-xs" />
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" onclick="closeModal()" class="h-10 rounded-full bg-[#f0f4f9] dark:bg-[#282a2c] text-xs font-semibold">Anuluj</button>
+            <button type="submit" class="h-10 rounded-full bg-[#0b57d0] text-white text-xs font-semibold">Utwórz</button>
+          </div>
+        </form>
+      `);
+    }
+
+    async function submitNewShelf(e) {
+      e.preventDefault();
+      const photo = await compressImageFile(document.getElementById('newShelfPhoto').files[0]);
+      state.shelves.push({
+        id: uid('shelf'),
+        nfcId: document.getElementById('newShelfNfc').value.trim(),
+        name: document.getElementById('newShelfName').value.trim(),
+        location: document.getElementById('newShelfLoc').value.trim(),
+        svgPreset: 'white_tall_shelf',
+        photo,
+        updatedAt: Date.now(),
+        boxes: []
+      });
+      saveState();
+      closeModal();
+      renderDriveView();
+      showToast('Dodano nowy regał!');
+    }
+
+    function openEditShelfModal(shelfId) {
+      const shelf = state.shelves.find(s => s.id === shelfId);
+      if (!shelf) return;
+      openModal(`
+        <h3 class="text-base font-bold">✏️ Edytuj regał / mebel</h3>
+        <form onsubmit="submitEditShelf(event, '${shelfId}')" class="space-y-3">
+          <div>
+            <label class="text-xs block mb-1">Nazwa:</label>
+            <input id="edShelfName" type="text" value="${escapeHtml(shelf.name)}" class="w-full h-11 rounded-xl bg-[#f0f4f9] dark:bg-[#282a2c] px-3 text-sm" required />
+          </div>
+          <div>
+            <label class="text-xs block mb-1">Opis lokalizacji:</label>
+            <input id="edShelfLoc" type="text" value="${escapeHtml(shelf.location || '')}" class="w-full h-11 rounded-xl bg-[#f0f4f9] dark:bg-[#282a2c] px-3 text-sm" />
+          </div>
+          <div>
+            <label class="text-xs block mb-1">Wgraj zdjęcie z telefonu (zastąpi ilustrację):</label>
+            <input id="edShelfPhoto" type="file" accept="image/*" class="text-xs" />
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" onclick="closeModal()" class="h-10 rounded-full bg-[#f0f4f9] dark:bg-[#282a2c] text-xs font-semibold">Anuluj</button>
+            <button type="submit" class="h-10 rounded-full bg-[#0b57d0] text-white text-xs font-semibold">Zapisz</button>
+          </div>
+        </form>
+      `);
+    }
+
+    async function submitEditShelf(e, shelfId) {
+      e.preventDefault();
+      const shelf = state.shelves.find(s => s.id === shelfId);
+      if (!shelf) return;
+      shelf.name = document.getElementById('edShelfName').value.trim();
+      shelf.location = document.getElementById('edShelfLoc').value.trim();
+      const file = document.getElementById('edShelfPhoto').files[0];
+      if (file) shelf.photo = await compressImageFile(file);
+      saveState();
+      closeModal();
+      renderDriveView();
+      showToast('Zapisano zmiany mebla.');
+    }
+
+    function openAddBoxModal(shelfId) {
+      openModal(`
+        <h3 class="text-base font-bold">+ Nowa szuflada / pudełko</h3>
+        <form onsubmit="submitNewBox(event, '${shelfId}')" class="space-y-3">
+          <input id="newBoxName" type="text" placeholder="np. Szuflada 4 lub Pudełko na kable" class="w-full h-11 rounded-xl bg-[#f0f4f9] dark:bg-[#282a2c] px-3 text-sm" required />
+          <input id="newBoxApp" type="text" placeholder="Opis wyglądu..." class="w-full h-11 rounded-xl bg-[#f0f4f9] dark:bg-[#282a2c] px-3 text-sm" />
+          <input id="newBoxPhoto" type="file" accept="image/*" class="text-xs" />
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" onclick="closeModal()" class="h-10 rounded-full bg-[#f0f4f9] dark:bg-[#282a2c] text-xs font-semibold">Anuluj</button>
+            <button type="submit" class="h-10 rounded-full bg-[#0b57d0] text-white text-xs font-semibold">Dodaj</button>
+          </div>
+        </form>
+      `);
+    }
+
+    async function submitNewBox(e, shelfId) {
+      e.preventDefault();
+      const shelf = state.shelves.find(s => s.id === shelfId);
+      if (!shelf) return;
+      const photo = await compressImageFile(document.getElementById('newBoxPhoto').files[0]);
+      shelf.boxes.push({
+        id: uid('box'),
+        nfcId: `box:${Date.now() % 89 + 10}`,
+        name: document.getElementById('newBoxName').value.trim(),
+        appearance: document.getElementById('newBoxApp').value.trim(),
+        photo,
+        updatedAt: Date.now(),
+        items: []
+      });
+      saveState();
+      closeModal();
+      renderDriveView();
+      showToast('Dodano szufladę/pudełko.');
+    }
+
+    function openEditBoxModal(shelfId, boxId) {
+      const shelf = state.shelves.find(s => s.id === shelfId);
+      const box = shelf?.boxes.find(b => b.id === boxId);
+      if (!box) return;
+      openModal(`
+        <h3 class="text-base font-bold">✏️ Edytuj szufladę / pudełko</h3>
+        <form onsubmit="submitEditBox(event, '${shelfId}', '${boxId}')" class="space-y-3">
+          <input id="edBoxName" type="text" value="${escapeHtml(box.name)}" class="w-full h-11 rounded-xl bg-[#f0f4f9] dark:bg-[#282a2c] px-3 text-sm" required />
+          <input id="edBoxApp" type="text" value="${escapeHtml(box.appearance || '')}" class="w-full h-11 rounded-xl bg-[#f0f4f9] dark:bg-[#282a2c] px-3 text-sm" />
+          <input id="edBoxPhoto" type="file" accept="image/*" class="text-xs" />
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" onclick="closeModal()" class="h-10 rounded-full bg-[#f0f4f9] dark:bg-[#282a2c] text-xs font-semibold">Anuluj</button>
+            <button type="submit" class="h-10 rounded-full bg-[#0b57d0] text-white text-xs font-semibold">Zapisz</button>
+          </div>
+        </form>
+      `);
+    }
+
+    async function submitEditBox(e, shelfId, boxId) {
+      e.preventDefault();
+      const shelf = state.shelves.find(s => s.id === shelfId);
+      const box = shelf?.boxes.find(b => b.id === boxId);
+      if (!box) return;
+      box.name = document.getElementById('edBoxName').value.trim();
+      box.appearance = document.getElementById('edBoxApp').value.trim();
+      const file = document.getElementById('edBoxPhoto').files[0];
+      if (file) box.photo = await compressImageFile(file);
+      saveState();
+      closeModal();
+      renderDriveView();
+      showToast('Zapisano zmiany.');
+    }
+
+    function openAddItemModal(shelfId, boxId) {
+      openModal(`
+        <h3 class="text-base font-bold">+ Dodaj rzecz</h3>
+        <form onsubmit="submitAddItem(event, '${shelfId}', '${boxId}')" class="space-y-3">
+          <input id="addItName" type="text" placeholder="np. Kabel HDMI lub Biały filament PLA" class="w-full h-11 rounded-xl bg-[#f0f4f9] dark:bg-[#282a2c] px-3 text-sm" required />
+          <div class="grid grid-cols-2 gap-2">
+            <select id="addItCat" onchange="document.getElementById('addItQty').value = this.value === 'filament' ? 1000 : 1" class="h-11 rounded-xl bg-[#f0f4f9] dark:bg-[#282a2c] px-3 text-xs">
+              ${Object.entries(CATEGORIES).map(([k, v]) => `<option value="${k}">${v.icon} ${v.label}</option>`).join('')}
+            </select>
+            <input id="addItQty" type="number" min="1" value="1000" class="h-11 rounded-xl bg-[#f0f4f9] dark:bg-[#282a2c] px-3 text-sm font-mono" />
+          </div>
+          <input id="addItTags" type="text" placeholder="#hashtagi (puste = dobierze AI)" class="w-full h-10 rounded-xl bg-[#f0f4f9] dark:bg-[#282a2c] px-3 text-xs font-mono" />
+          <input id="addItNote" type="text" placeholder="Notatka (opcjonalnie)" class="w-full h-10 rounded-xl bg-[#f0f4f9] dark:bg-[#282a2c] px-3 text-sm" />
+          <div>
+            <label class="text-xs block mb-1">Zdjęcie (puste = wygeneruje wizualizację AI):</label>
+            <input id="addItPhoto" type="file" accept="image/*" class="text-xs" />
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" onclick="closeModal()" class="h-10 rounded-full bg-[#f0f4f9] dark:bg-[#282a2c] text-xs font-semibold">Anuluj</button>
+            <button type="submit" class="h-10 rounded-full bg-[#0b57d0] text-white text-xs font-semibold">Dodaj</button>
+          </div>
+        </form>
+      `);
+    }
+
+    async function submitAddItem(e, shelfId, boxId) {
+      e.preventDefault();
+      const shelf = state.shelves.find(s => s.id === shelfId);
+      const box = shelf?.boxes.find(b => b.id === boxId);
+      if (!box) return;
+
+      const name = document.getElementById('addItName').value.trim();
+      const cat = document.getElementById('addItCat').value;
+      const val = parseInt(document.getElementById('addItQty').value, 10) || 1;
+      const rawTags = document.getElementById('addItTags').value.trim();
+      const photo = await compressImageFile(document.getElementById('addItPhoto').files[0]);
+
+      box.items.push({
+        id: uid('it'),
+        name,
+        category: cat,
+        weightCurrent: cat === 'filament' ? val : undefined,
+        weightMax: cat === 'filament' ? Math.max(1000, val) : undefined,
+        quantity: cat === 'filament' ? 1 : val,
+        unit: cat === 'filament' ? 'szpula' : 'szt.',
+        note: document.getElementById('addItNote').value.trim(),
+        tags: rawTags ? rawTags.split(/\s+/).map(t => t.startsWith('#') ? t : `#${t}`) : generateAutoTags(name),
+        photo,
+        updatedAt: Date.now()
+      });
+
+      saveState();
+      closeModal();
+      renderDriveView();
+      showToast(`Dodano: ${name}`);
+    }
+
+    function openNewOrderModal() {
+      openModal(`
+        <h3 class="text-base font-bold">+ Nowa paczka w drodze</h3>
+        <form onsubmit="submitNewOrder(event)" class="space-y-3">
+          <input id="ordNameInp" type="text" placeholder="Nazwa zamówienia (np. Bambu Lab)" class="w-full h-11 rounded-xl bg-[#f0f4f9] dark:bg-[#282a2c] px-3 text-sm" required />
+          <div class="grid grid-cols-3 gap-2">
+            <input id="ordProdInp" type="text" placeholder="PLA Basic Biały" class="col-span-2 h-11 rounded-xl bg-[#f0f4f9] dark:bg-[#282a2c] px-3 text-sm" required />
+            <input id="ordQtyInp" type="number" min="1" value="1" class="h-11 rounded-xl bg-[#f0f4f9] dark:bg-[#282a2c] px-3 text-sm font-mono" />
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" onclick="closeModal()" class="h-10 rounded-full bg-[#f0f4f9] dark:bg-[#282a2c] text-xs font-semibold">Anuluj</button>
+            <button type="submit" class="h-10 rounded-full bg-[#0b57d0] text-white text-xs font-semibold">Dodaj</button>
+          </div>
+        </form>
+      `);
+    }
+
+    function submitNewOrder(e) {
+      e.preventDefault();
+      const title = document.getElementById('ordNameInp').value.trim();
+      const prod = document.getElementById('ordProdInp').value.trim();
+      const qty = parseInt(document.getElementById('ordQtyInp').value, 10) || 1;
+      const isFil = /(filament|pla|petg|abs|tpu)/i.test(prod);
+
+      state.orders.unshift({
+        id: uid('ord'),
+        title,
+        status: 'W drodze',
+        eta: 'Wkrótce',
+        items: [{ name: prod, category: isFil ? 'filament' : 'inne', weightCurrent: 1000, weightMax: 1000, quantity: qty, unit: isFil ? 'szpule' : 'szt.', tags: generateAutoTags(prod) }]
+      });
+      saveState();
+      closeModal();
+      renderOrdersView();
+      showToast('Dodano paczkę.');
+    }
+
+    function openNewVaultModal() {
+      openModal(`
+        <h3 class="text-base font-bold">+ Nowe hasło lub kod</h3>
+        <form onsubmit="submitNewVault(event)" class="space-y-3">
+          <select id="vTypeInp" class="w-full h-11 rounded-xl bg-[#f0f4f9] dark:bg-[#282a2c] px-3 text-sm">
+            <option value="password">🔑 Hasło (np. komputer w szkole, konto)</option>
+            <option value="code">🔢 Kod / PIN (np. kłódka, domofon, szafka)</option>
+          </select>
+          <input id="vTitleInp" type="text" placeholder="Nazwa (np. Komputer szkoła sala 4)" class="w-full h-11 rounded-xl bg-[#f0f4f9] dark:bg-[#282a2c] px-3 text-sm" required />
+          <input id="vLoginInp" type="text" placeholder="Login / numer szafki (opcjonalnie)" class="w-full h-10 rounded-xl bg-[#f0f4f9] dark:bg-[#282a2c] px-3 text-sm" />
+          <input id="vSecretInp" type="text" placeholder="Hasło lub kod (np. admin123)" class="w-full h-11 rounded-xl bg-[#f0f4f9] dark:bg-[#282a2c] px-3 text-sm font-mono" required />
+          <input id="vNoteInp" type="text" placeholder="Notatka (opcjonalnie)" class="w-full h-10 rounded-xl bg-[#f0f4f9] dark:bg-[#282a2c] px-3 text-sm" />
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" onclick="closeModal()" class="h-10 rounded-full bg-[#f0f4f9] dark:bg-[#282a2c] text-xs font-semibold">Anuluj</button>
+            <button type="submit" class="h-10 rounded-full bg-[#0b57d0] text-white text-xs font-semibold">Zapisz</button>
+          </div>
+        </form>
+      `);
+    }
+
+    function submitNewVault(e) {
+      e.preventDefault();
+      state.vault.unshift({
+        id: uid('v'),
+        type: document.getElementById('vTypeInp').value,
+        title: document.getElementById('vTitleInp').value.trim(),
+        login: document.getElementById('vLoginInp').value.trim(),
+        secret: document.getElementById('vSecretInp').value.trim(),
+        note: document.getElementById('vNoteInp').value.trim(),
+        tags: ['#hasła']
+      });
+      saveState();
+      closeModal();
+      renderVaultView();
+      showToast('Zapisano hasło / kod.');
+    }
+
+    function openEditVaultModal(id) {
+      const v = state.vault.find(x => x.id === id);
+      if (!v) return;
+      openModal(`
+        <h3 class="text-base font-bold">✏️ Edytuj wpis</h3>
+        <form onsubmit="submitEditVault(event, '${id}')" class="space-y-3">
+          <input id="edVTitle" type="text" value="${escapeHtml(v.title)}" class="w-full h-11 rounded-xl bg-[#f0f4f9] dark:bg-[#282a2c] px-3 text-sm" required />
+          <input id="edVLogin" type="text" value="${escapeHtml(v.login || '')}" placeholder="Login / szafka" class="w-full h-10 rounded-xl bg-[#f0f4f9] dark:bg-[#282a2c] px-3 text-sm" />
+          <input id="edVSecret" type="text" value="${escapeHtml(v.secret)}" class="w-full h-11 rounded-xl bg-[#f0f4f9] dark:bg-[#282a2c] px-3 text-sm font-mono" required />
+          <input id="edVNote" type="text" value="${escapeHtml(v.note || '')}" placeholder="Notatka" class="w-full h-10 rounded-xl bg-[#f0f4f9] dark:bg-[#282a2c] px-3 text-sm" />
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" onclick="closeModal()" class="h-10 rounded-full bg-[#f0f4f9] dark:bg-[#282a2c] text-xs font-semibold">Anuluj</button>
+            <button type="submit" class="h-10 rounded-full bg-[#0b57d0] text-white text-xs font-semibold">Zapisz</button>
+          </div>
+        </form>
+      `);
+    }
+
+    function submitEditVault(e, id) {
+      e.preventDefault();
+      const v = state.vault.find(x => x.id === id);
+      if (!v) return;
+      v.title = document.getElementById('edVTitle').value.trim();
+      v.login = document.getElementById('edVLogin').value.trim();
+      v.secret = document.getElementById('edVSecret').value.trim();
+      v.note = document.getElementById('edVNote').value.trim();
+      saveState();
+      closeModal();
+      renderVaultView();
+      showToast('Zaktualizowano wpis.');
+    }
+
+    // NFC & Ustawienia
+    function simulateNfcScan(nfcId) {
+      lastScannedTag = nfcId;
+      closeModal();
+      const shelf = state.shelves.find(s => s.nfcId.toLowerCase() === nfcId.toLowerCase());
+      if (shelf) {
+        switchTab('drive');
+        openShelfFolder(shelf.id);
+        showToast(`📡 Otwarto: ${shelf.name}`, 'info');
+        setTimeout(() => { lastScannedTag = null; }, 1800);
+        return;
+      }
+      for (const s of state.shelves) {
+        const box = s.boxes.find(b => b.nfcId.toLowerCase() === nfcId.toLowerCase());
+        if (box) {
+          openBoxFolder(s.id, box.id);
+          showToast(`📡 Otwarto: ${box.name}`, 'info');
+          setTimeout(() => { lastScannedTag = null; }, 1800);
+          return;
+        }
+      }
+    }
+
+    function openNfcModal() {
+      const list = [];
+      state.shelves.forEach(s => {
+        list.push({ type: 'Mebel', name: s.name, nfcId: s.nfcId });
+        s.boxes.forEach(b => list.push({ type: 'Szuflada/Pud.', name: `${s.name} › ${b.name}`, nfcId: b.nfcId }));
+      });
+      openModal(`
+        <div class="flex items-center justify-between">
+          <h3 class="text-base font-bold">📡 Tagi NFC (NTAG215)</h3>
+          <button onclick="closeModal()" class="p-1">✕</button>
+        </div>
+        <div class="space-y-2 max-h-72 overflow-y-auto">
+          ${list.map(t => `
+            <div class="drive-card rounded-2xl p-2.5 flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <div class="text-xs font-bold truncate">${escapeHtml(t.name)}</div>
+                <div class="font-mono text-[11px] text-[#0b57d0] dark:text-[#a8c7fa]">${escapeHtml(t.nfcId)}</div>
+              </div>
+              <div class="flex gap-1.5 shrink-0">
+                <button onclick="copyString('${escapeHtml(t.nfcId)}', 'Skopiowano: ${escapeHtml(t.nfcId)}')" class="h-8 px-2.5 rounded-full bg-[#f0f4f9] dark:bg-[#282a2c] text-xs">Kopiuj</button>
+                <button onclick="simulateNfcScan('${escapeHtml(t.nfcId)}')" class="h-8 px-3 rounded-full bg-[#0b57d0] text-white text-xs font-semibold">Skanuj</button>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      `);
+    }
+
+    function openSettingsModal() {
+      const key = localStorage.getItem(API_KEY_STORAGE) || '';
+      openModal(`
+        <div class="flex items-center justify-between">
+          <h3 class="text-base font-bold">⚙️ Ustawienia AI &amp; Kopia</h3>
+          <button onclick="closeModal()" class="p-1">✕</button>
+        </div>
+        <div class="space-y-2">
+          <label class="text-xs font-semibold block">Klucz Gemini API (Google AI Studio):</label>
+          <div class="flex gap-2">
+            <input id="apiKeyInp" type="password" value="${escapeHtml(key)}" placeholder="AIzaSy..." class="flex-1 h-10 rounded-xl bg-[#f0f4f9] dark:bg-[#282a2c] px-3 text-xs font-mono" />
+            <button onclick="saveGeminiKey()" class="h-10 px-4 rounded-full bg-[#0b57d0] text-white text-xs font-semibold">Zapisz</button>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-2 pt-2">
+          <button onclick="exportJsonBackup()" class="h-10 rounded-full bg-[#f0f4f9] dark:bg-[#282a2c] text-xs font-semibold">⬇️ Eksport JSON</button>
+          <label class="h-10 rounded-full bg-[#f0f4f9] dark:bg-[#282a2c] text-xs font-semibold flex items-center justify-center cursor-pointer">
+            ⬆️ Import JSON
+            <input type="file" accept=".json" onchange="importJsonBackup(event)" class="hidden" />
+          </label>
+        </div>
+        <button onclick="resetDemoState()" class="w-full h-10 rounded-full bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-300 text-xs font-semibold">
+          🔄 Przywróć 4 domyślne meble ze zdjęć
+        </button>
+      `);
+    }
+
+    function saveGeminiKey() {
+      const v = document.getElementById('apiKeyInp').value.trim();
+      if (v) localStorage.setItem(API_KEY_STORAGE, v);
+      else localStorage.removeItem(API_KEY_STORAGE);
+      closeModal();
+      showToast(v ? 'Zapisano klucz Gemini API.' : 'Usunięto klucz API.');
+    }
+
+    function exportJsonBackup() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `moj-magazyn-drive-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+    }
+
+    function importJsonBackup(e) {
+      const f = e.target.files[0];
+      if (!f) return;
+      const r = new FileReader();
+      r.onload = (ev) => {
+        try {
+          const parsed = JSON.parse(ev.target.result);
+          if (!parsed.shelves) throw new Error();
+          state = parsed;
+          saveState();
+          closeModal();
+          navigateToRoot();
+          showToast('Zaimportowano bazę!');
+        } catch {
+          showToast('Nieprawidłowy plik JSON.', 'error');
+        }
+      };
+      r.readAsText(f);
+    }
+
+    function resetDemoState() {
+      state = structuredClone(DEFAULT_STATE);
+      saveState();
+      closeModal();
+      navigateToRoot();
+      showToast('Przywrócono układ 4 mebli ze zdjęć.');
+    }
+
+    // =========================================================================
+    // 11. NARZĘDZIA POMOCNICZE, NAWIGACJA, MOTYW I MOWA
+    // =========================================================================
+    function switchTab(tab) {
+      activeTab = tab;
+      ['drive', 'orders', 'vault', 'trash'].forEach(t => {
+        document.getElementById(`tabView-${t}`).classList.toggle('hidden', t !== tab);
+        const btn = document.getElementById(`navBtn-${t}`);
+        const pill = btn.querySelector('.nav-pill');
+        if (t === tab) {
+          pill.className = 'nav-pill px-4 py-1 rounded-full bg-[#c2e7ff] dark:bg-[#004a77] text-[#001d35] dark:text-[#c2e7ff] text-sm font-bold';
+        } else {
+          pill.className = 'nav-pill px-4 py-1 rounded-full text-sm';
+        }
+      });
+      renderActiveTab();
+      checkForDuplicatesBanner();
+      renderTagBar();
+    }
+
+    function renderActiveTab() {
+      if (activeTab === 'drive') renderDriveView();
+      else if (activeTab === 'orders') renderOrdersView();
+      else if (activeTab === 'vault') renderVaultView();
+      else if (activeTab === 'trash') renderTrashView();
+    }
+
+    function updateBadges() {
+      document.getElementById('badgeOrders').textContent = state.orders.length;
+      document.getElementById('badgeVault').textContent = state.vault.length;
+      document.getElementById('badgeTrash').textContent = state.trash.length;
+    }
+
+    function quickAdjustWeight(shelfId, boxId, itemId, delta) {
+      const it = findItemByIds(shelfId, boxId, itemId);
+      if (!it) return;
+      it.weightCurrent = Math.max(0, (it.weightCurrent || 0) + delta);
+      it.updatedAt = Date.now();
+      saveState();
+      renderDriveView();
+      showToast(`${it.name}: ${it.weightCurrent} g`, 'info');
+    }
+
+    function quickAdjustQty(shelfId, boxId, itemId, delta) {
+      const it = findItemByIds(shelfId, boxId, itemId);
+      if (!it) return;
+      it.quantity = Math.max(1, (it.quantity || 1) + delta);
+      it.updatedAt = Date.now();
+      saveState();
+      renderDriveView();
+    }
+
+    function findItemByIds(shelfId, boxId, itemId) {
+      return state.shelves.find(s => s.id === shelfId)?.boxes.find(b => b.id === boxId)?.items.find(i => i.id === itemId);
+    }
+
+    function generateAutoTags(name) {
+      const l = (name || '').toLowerCase();
+      const tags = new Set();
+      if (/(filament|pla|petg|abs|tpu)/i.test(l)) { tags.add('#filament'); tags.add('#drukarka3D'); }
+      if (l.includes('pla')) tags.add('#PLA');
+      if (l.includes('petg')) tags.add('#PETG');
+      if (l.includes('hdmi')) { tags.add('#elektronika'); tags.add('#HDMI'); }
+      if (l.includes('kabel') || l.includes('usb')) { tags.add('#elektronika'); tags.add('#kable'); }
+      if (l.includes('biał')) tags.add('#biały');
+      if (l.includes('czarn')) tags.add('#czarny');
+      if (l.includes('różow')) tags.add('#różowy');
+      if (tags.size === 0) tags.add('#magazyn');
+      return Array.from(tags);
+    }
+
+    function compressImageFile(file) {
+      return new Promise(resolve => {
+        if (!file) return resolve('');
+        const reader = new FileReader();
+        reader.onload = ev => {
+          const img = new Image();
+          img.onload = () => {
+            const c = document.createElement('canvas');
+            const max = 360;
+            let w = img.width, h = img.height;
+            if (w > h && w > max) { h = Math.round(h * max / w); w = max; }
+            else if (h > max) { w = Math.round(w * max / h); h = max; }
+            c.width = w; c.height = h;
+            c.getContext('2d').drawImage(img, 0, 0, w, h);
+            resolve(c.toDataURL('image/jpeg', 0.75));
+          };
+          img.src = ev.target.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function toggleDarkMode() {
+      const isDark = document.documentElement.classList.toggle('dark');
+      localStorage.setItem(THEME_STORAGE, isDark ? 'dark' : 'light');
+      document.getElementById('themeIcon').textContent = isDark ? '☀️' : '🌙';
+    }
+
+    function openModal(html) {
+      const ov = document.getElementById('modalOverlay');
+      document.getElementById('modalBox').innerHTML = html;
+      ov.classList.remove('hidden');
+      ov.classList.add('flex');
+    }
+
+    function closeModal() {
+      const ov = document.getElementById('modalOverlay');
+      ov.classList.add('hidden');
+      ov.classList.remove('flex');
+    }
+
+    function closeModalIfOverlay(e) {
+      if (e.target.id === 'modalOverlay') closeModal();
+    }
+
+    function copyString(str, msg) {
+      const ta = document.createElement('textarea');
+      ta.value = str;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+      showToast(msg, 'info');
+    }
+
+    function showToast(msg, type = 'success') {
+      const stack = document.getElementById('toastStack');
+      const el = document.createElement('div');
+      const bg = type === 'error' ? 'bg-rose-600 text-white' : type === 'warn' ? 'bg-amber-600 text-white' : 'bg-[#1f1f1f] dark:bg-[#e3e3e3] text-white dark:text-[#1f1f1f]';
+      el.className = `pointer-events-auto rounded-full px-4 py-2.5 text-xs font-medium shadow-xl text-center transition-all ${bg}`;
+      el.textContent = msg;
+      stack.appendChild(el);
+      setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 250); }, 2800);
+    }
+
+    function escapeHtml(s) {
+      return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function uid(p) {
+      return `${p}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+    }
+
+    // Rozpoznawanie mowy pl-PL
+    let rec = null, listening = false;
+    function toggleSpeechRecognition() {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) { showToast('Użyj przeglądarki Chrome do dyktowania głosowego.', 'warn'); return; }
+      if (listening && rec) { rec.stop(); return; }
+      rec = new SR();
+      rec.lang = 'pl-PL';
+      rec.interimResults = true;
+      const btn = document.getElementById('micButton');
+      const inp = document.getElementById('aiPromptInput');
+      rec.onstart = () => { listening = true; btn.classList.add('mic-recording', 'bg-rose-100', 'text-rose-600'); };
+      rec.onresult = ev => { inp.value = Array.from(ev.results).map(r => r[0].transcript).join(''); };
+      rec.onend = () => {
+        listening = false;
+        btn.classList.remove('mic-recording', 'bg-rose-100', 'text-rose-600');
+        if (inp.value.trim()) { processAiCommand(inp.value.trim()); inp.value = ''; }
+      };
+      rec.start();
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      if (localStorage.getItem(THEME_STORAGE) === 'light') {
+        document.documentElement.classList.remove('dark');
+        document.getElementById('themeIcon').textContent = '🌙';
+      } else if (localStorage.getItem(THEME_STORAGE) === 'dark') {
+        document.documentElement.classList.add('dark');
+        document.getElementById('themeIcon').textContent = '☀️';
+      }
+      updateBadges();
+      renderTagBar();
+      renderDriveView();
+      checkForDuplicatesBanner();
+    });
+  </script>
+</body>
+</html>
